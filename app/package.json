@@ -1,0 +1,18 @@
+{
+  "name": "app",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@aws-sdk/client-ssm": "3.1174.0",
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.19",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  }
+}
