@@ -11,6 +11,7 @@ import {
 } from './messages.js';
 import { checkPasswordPolicy } from './password-policy.js';
 import { authProviderDefinition } from './provider.js';
+import { beginOAuth, consumeOAuth } from './oauth-state.js';
 import { createSameOriginGuard } from './same-origin.js';
 import { clearTokens, readTokens, writeTokens, type SessionCookieOptions } from './session.js';
 import type { AuthErrorKind } from './types.js';
@@ -134,6 +135,45 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
           'cache-control': 'no-cache',
         }),
       );
+
+      const backToLogin = (c: Context<AppEnv>, event: string, kind: AuthErrorKind) => {
+        record(c, event, kind);
+        return c.redirect(`${LOGIN_PAGE}?error=${kind}`, 302);
+      };
+
+      app.get('/auth/google', async (c) => {
+        if (c.get('user') !== undefined) return c.redirect(FIRST_PAGE, 302);
+        const { state, codeChallenge } = beginOAuth(c, cookies);
+        const result = await provider.startGoogleLogin({ state, codeChallenge });
+        if (!result.ok) return backToLogin(c, 'auth.google.start', result.error.kind);
+        record(c, 'auth.google.start', 'ok');
+        return c.redirect(result.value.redirectUrl, 302);
+      });
+
+      app.get('/auth/callback', async (c) => {
+        const state = c.req.query('state') ?? '';
+        const code = c.req.query('code');
+        const pending = consumeOAuth(c, state);
+        if (c.req.query('error') !== undefined) {
+          const unverified = (c.req.query('error_description') ?? '').includes('PreSignUp failed');
+          return backToLogin(
+            c,
+            'auth.google.callback',
+            unverified ? 'google_email_unverified' : 'google_denied',
+          );
+        }
+        if (pending === undefined || code === undefined || code === '') {
+          return backToLogin(c, 'auth.google.callback', 'google_denied');
+        }
+        const result = await provider.completeGoogleLogin({
+          code,
+          codeVerifier: pending.codeVerifier,
+        });
+        if (!result.ok) return backToLogin(c, 'auth.google.callback', result.error.kind);
+        writeTokens(c, result.value, cookies);
+        record(c, 'auth.google.callback', 'ok');
+        return c.redirect(FIRST_PAGE, 302);
+      });
 
       post('/auth/signup', async (c) => {
         const fields = await readFields(c);

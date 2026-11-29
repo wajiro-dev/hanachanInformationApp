@@ -534,7 +534,7 @@ export function createSameOriginGuard(allowedOrigin: () => Promise<string>): Mid
 | POST | /auth/logout | `{}` | `{ok:true, next:'/login'}` と Cookie の削除 | - |
 | POST | /auth/forgot | `{email}` | `{ok:true, next}`(`next` は再設定画面。登録の有無によらず同一) | 429、502 `delivery_failed` |
 | POST | /auth/reset | `{email, code, newPassword}` | `{ok:true, next:'/login'}` | 400 `invalid_password`/`code_invalid`/`code_expired`、429 |
-| GET | /auth/google | なし | 302 で Cognito の authorize へ | 502 |
+| GET | /auth/google | なし | 302 で Cognito の authorize へ(ログイン済みなら `/` へ) | 開始できない場合は `/login?error=<kind>` へ 302 |
 | GET | /auth/callback | `code`、`state`、`error`、`error_description` | 認証 Cookie を付けて `/` へ 302、失敗は `/login?error=<kind>` へ 302 | - |
 | GET | /auth/assets/client.js | なし | `application/javascript` | - |
 
