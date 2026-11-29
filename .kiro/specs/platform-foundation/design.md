@@ -70,6 +70,66 @@ graph TB
     DevBrowser[Developer browser] --> LocalDocker[Docker same image]
 ```
 
+### AWS 構成図(基盤のリソースと、後続仕様が加わる位置)
+```mermaid
+graph TB
+    User[User browser]
+    Dev[Developer machine]
+
+    subgraph AWS[AWS account - one stack per stage]
+        subgraph Edge[Edge]
+            CF[CloudFront distribution]
+            OAC[Origin access control]
+        end
+        subgraph Compute[Compute]
+            FURL[Lambda function URL - AWS_IAM]
+            FN[Lambda function - container image]
+            ECR[CDK asset repository - image]
+        end
+        subgraph Config[Config and logs]
+            SSM[SSM Parameter Store - SecureString]
+            CWL[CloudWatch Logs]
+            IAMR[Execution role - least privilege]
+        end
+        subgraph Later[Added by later specs]
+            Cognito[Cognito - auth-cognito]
+            DDB[DynamoDB - info-feed and notification]
+            SES[SES - new-post-notification]
+            Bedrock[Bedrock - ai-chatbot]
+        end
+    end
+
+    User -->|HTTPS| CF
+    CF --> OAC
+    OAC -->|SigV4 signed| FURL
+    FURL --> FN
+    ECR -.->|image pulled| FN
+    FN -->|read parameters| SSM
+    FN -->|stdout logs| CWL
+    IAMR -.->|assumed by| FN
+    FN -.->|later| Cognito
+    FN -.->|later| DDB
+    FN -.->|later| SES
+    FN -.->|later| Bedrock
+    Dev -->|cdk deploy| ECR
+    Dev -->|cdk deploy| CF
+    Dev -->|docker compose up| LocalContainer[Same image on local Docker]
+```
+
+**この基盤が作るリソース**
+
+| リソース | 役割 | 常時課金 |
+|----------|------|----------|
+| CloudFront ディストリビューション + OAC | HTTPS の入口。HTTP は HTTPS へリダイレクトし、関数 URL へ署名付きでつなぐ | なし(従量) |
+| Lambda 関数 URL(AWS_IAM) | CloudFront 以外からの直接アクセスを拒否する関数の入口 | なし |
+| Lambda 関数(コンテナイメージ) | Hono アプリと Lambda Web Adapter を実行する | なし(従量) |
+| CDK のアセットリポジトリ(ECR) | ビルドしたイメージの置き場。CDK のブートストラップで用意される | 保管量に応じた少額 |
+| CloudWatch Logs のロググループ | アプリのログ(保持 30 日) | 保管量に応じた少額 |
+| IAM 実行ロール | ログ出力と、SSM の指定プレフィックスの読み取りだけを許可する | なし |
+| SSM Parameter Store(SecureString) | 秘密情報の保管。値の登録は運用者が行う | なし(標準パラメータ) |
+
+点線の「Later」は、後続仕様が追加する予定のサービスで、この基盤では作らない。基盤はそれらを載せるための入口(`ServiceDefinition`)だけを提供する。
+
 **Architecture Integration**:
 - Selected pattern: 単一の Hono アプリ + Lambda Web Adapter。外部サービスはサービス定義で包み、ローカル代替と AWS を切り替える
 - Domain/feature boundaries: 基盤は共通部分だけを持つ。後続機能は `FeatureModule` として経路を追加し、サービスは `ServiceDefinition` で登録する
