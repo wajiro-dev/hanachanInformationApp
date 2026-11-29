@@ -18,6 +18,10 @@ export function stackName(stage: Stage): string {
   return `HanachanFoundation-${stage}`;
 }
 
+export function authStackName(stage: Stage): string {
+  return `HanachanAuth-${stage}`;
+}
+
 export function resourceName(stage: Stage, name: string): string {
   return `${PROJECT}-${stage}-${name}`;
 }
