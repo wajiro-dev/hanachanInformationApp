@@ -17,6 +17,8 @@ export interface FoundationStackProps extends StackProps {
 }
 
 export class FoundationStack extends Stack {
+  readonly distribution: cloudfront.Distribution;
+
   constructor(scope: Construct, id: string, props: FoundationStackProps) {
     super(scope, id, { terminationProtection: props.stage === 'prod', ...props });
     const { stage } = props;
@@ -65,7 +67,7 @@ export class FoundationStack extends Stack {
       invokeMode: lambda.InvokeMode.BUFFERED,
     });
 
-    const distribution = new cloudfront.Distribution(this, 'Distribution', {
+    this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: `${functionName} foundation`,
       defaultBehavior: {
         origin: origins.FunctionUrlOrigin.withOriginAccessControl(functionUrl),
@@ -76,6 +78,8 @@ export class FoundationStack extends Stack {
       },
     });
 
-    new CfnOutput(this, 'SiteUrl', { value: `https://${distribution.distributionDomainName}` });
+    new CfnOutput(this, 'SiteUrl', {
+      value: `https://${this.distribution.distributionDomainName}`,
+    });
   }
 }
