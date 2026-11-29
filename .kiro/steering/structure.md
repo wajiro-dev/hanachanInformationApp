@@ -1,6 +1,6 @@
 # Project Structure
 
-コードはまだ存在しない。以下は初期方針で、platform-foundation の実装で具体化したら更新する。
+platform-foundation の実装で具体化済み。後続仕様はこのパターンに沿って追加する。
 
 ## Organization Philosophy
 
@@ -10,17 +10,22 @@
 
 ### Application
 **Location**: `/app/`
-**Purpose**: Web アプリ本体。機能ごとのモジュール(`auth`、`feed`、`notification`、`chatbot`)と共通基盤
-**Example**: `/app/src/feed/` に情報一覧のルート、サービス、情報源アダプタ
+**Purpose**: Web アプリ本体。共通基盤(`config`、`logging`、`services`、`http`、`views`)と、機能ごとのモジュール(`auth`、`feed`、`notification`、`chatbot`)
+**Example**: `/app/src/feed/` に情報一覧のルート、サービス、情報源アダプタ。テストは `/app/test/` に `src` と同じ構成で置く
+**Extension points**: 経路は `FeatureModule` を `app/src/server.ts` の `modules` に渡して追加する。外部サービスは `ServiceDefinition`(`createLocal` / `createAws`)で登録し、`ServiceRegistry` が接続モードに応じて解決する
 
 ### Infrastructure
 **Location**: `/infra/`
-**Purpose**: AWS CDK のスタック定義。機能単位でスタックを分ける
-**Example**: 認証スタック、アプリスタック、通知スタック
+**Purpose**: AWS CDK のスタック定義。環境名は `-c stage=dev|prod` で必須指定し、命名と削除ポリシーは `lib/stage.ts` に集約する
+**Example**: `lib/foundation-stack.ts`(基盤)。後続は認証スタック、通知スタックなど機能単位で追加する
 
 ### Container
-**Location**: リポジトリ直下または `/app/`
-**Purpose**: Dockerfile と docker compose。ローカルと Lambda で同一イメージを使う
+**Location**: `/app/Dockerfile`(ビルドコンテキストはリポジトリ直下)、`/docker-compose.yml`、`/.dockerignore`
+**Purpose**: ローカルと Lambda で同一イメージを使う。ローカル起動は `docker compose up --build`
+
+### Scripts
+**Location**: `/scripts/`
+**Purpose**: 疎通確認(`docker-smoke.sh`、`deploy-smoke.sh`)
 
 ### Specs and Steering
 **Location**: `.kiro/specs/`、`.kiro/steering/`
@@ -36,8 +41,10 @@
 ## Import Organization
 
 ```typescript
-import { feedService } from '@/feed/service'  // 絶対パス(@/ は app/src)
-import { helper } from './helper'              // 同一モジュール内は相対
+import { createFeedService } from '../feed/service.js'  // 相対パス + .js 拡張子(NodeNext)
+import { helper } from './helper.js'                  // 同一モジュール内も相対
+
+// `@/` エイリアスは使わない(NodeNext のビルド後の JavaScript で実行時に解決できないため)
 ```
 
 ## Code Organization Principles

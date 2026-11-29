@@ -26,7 +26,7 @@
 - **Shared seams to watch**: 認証済みユーザー情報の受け渡し(auth→feed/notification/chatbot)、情報取得結果とキャッシュの共有(feed→notification/chatbot)、IaCスタックの分割。
 
 ## Specs (dependency order)
-- [ ] platform-foundation -- TypeScriptコンテナアプリの土台、ローカルDocker、CDKによるAWSデプロイ、CloudFront+HTTPS。Dependencies: none
+- [x] platform-foundation -- TypeScriptコンテナアプリの土台、ローカルDocker、CDKによるAWSデプロイ、CloudFront+HTTPS。Dependencies: none
 - [ ] auth-cognito -- Cognitoログイン/ログアウト、2段階認証(TOTP)、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
 - [ ] info-feed -- 大場花菜さんの情報一覧(プロフィール、X公式埋め込み、公式リンク、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
 - [ ] new-post-notification -- 新着検知、SESメール通知、通知ON/OFF設定、配信停止。Dependencies: auth-cognito, info-feed
