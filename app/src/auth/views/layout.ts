@@ -1,18 +1,9 @@
+import { escapeHtml } from '../../views/html.js';
 import { SITE_NAME } from '../../views/top-page.js';
 
 export const CLIENT_SCRIPT_PATH = '/auth/assets/client.js';
 
-const HTML_ESCAPES: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
-}
+export { escapeHtml };
 
 export interface LayoutOptions {
   readonly title: string;

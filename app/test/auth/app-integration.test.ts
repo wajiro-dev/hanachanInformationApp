@@ -121,7 +121,7 @@ describe('with a session', () => {
 
 describe('getCurrentUser', () => {
   it('throws on a route where no user was established', async () => {
-    const logger = createLogger(config);
+    const logger = createLogger(config, { write: () => undefined });
     const services = createServiceRegistry({ config, logger });
     const app = createApp({
       config,
@@ -134,5 +134,26 @@ describe('getCurrentUser', () => {
     });
     const res = await app.request('/open');
     expect(res.status).toBe(500);
+  });
+});
+
+describe('account bar and logout', () => {
+  it('shows the account bar on the top page and logs out end to end', async () => {
+    const { app, provider } = setup();
+    const cookie = await session(provider);
+    const top = await app.request('/', { headers: { cookie } });
+    const page = await top.text();
+    expect(page).toContain('fan@example.com');
+    expect(page).toContain('data-auth-logout');
+
+    const out = await app.request('/auth/logout', {
+      method: 'POST',
+      headers: { origin: 'http://localhost', 'content-type': 'application/json', cookie },
+      body: '{}',
+    });
+    expect(await out.json()).toEqual({ ok: true, next: '/login' });
+    const after = await app.request('/', { headers: { accept: 'text/html', cookie } });
+    expect(after.status).toBe(302);
+    expect(after.headers.get('location')).toBe('/login');
   });
 });
