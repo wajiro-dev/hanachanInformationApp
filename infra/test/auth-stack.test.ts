@@ -6,13 +6,19 @@ import { authStackName, type Stage } from '../lib/stage.js';
 
 const SITE = 'd111111abcdef8.cloudfront.net';
 
-function synth(stage: Stage, extra: { sesFromEmail?: string } = {}): Template {
+const GOOGLE_CLIENT_ID = '1234567890-abc.apps.googleusercontent.com';
+
+function synth(
+  stage: Stage,
+  extra: { sesFromEmail?: string; googleClientId?: string | undefined } = {},
+): Template {
   const app = new App();
   return Template.fromStack(
     new AuthStack(app, 'Test', {
       stage,
       stackName: authStackName(stage),
       siteDomainName: SITE,
+      googleClientId: GOOGLE_CLIENT_ID,
       ...extra,
     }),
   );
@@ -132,5 +138,106 @@ describe('domain', () => {
     expect(json).toContain('AWS::AccountId');
     const prodJson = JSON.stringify(prod.findResources('AWS::Cognito::UserPoolDomain'));
     expect(prodJson).toContain('hanachan-prod-');
+  });
+});
+
+describe('Google identity provider', () => {
+  it('uses the configured client id, the Secrets Manager secret and the verified email', () => {
+    dev.hasResourceProperties('AWS::Cognito::UserPoolIdentityProvider', {
+      ProviderName: 'Google',
+      ProviderType: 'Google',
+      ProviderDetails: Match.objectLike({
+        client_id: GOOGLE_CLIENT_ID,
+        authorize_scopes: 'openid email',
+      }),
+      AttributeMapping: Match.objectLike({ email: 'email', email_verified: 'email_verified' }),
+    });
+    const details = JSON.stringify(dev.findResources('AWS::Cognito::UserPoolIdentityProvider'));
+    expect(details).toContain('secretsmanager:hanachan/dev/google-oauth');
+    expect(details).toContain('clientSecret');
+  });
+
+  it('lets the app client sign in with Google as well', () => {
+    dev.hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      SupportedIdentityProviders: ['COGNITO', 'Google'],
+    });
+  });
+
+  it('fails synthesis with a clear message when the client id is missing', () => {
+    expect(() => synth('dev', { googleClientId: undefined })).toThrow(/googleClientId/);
+    expect(() => synth('dev', { googleClientId: '' })).toThrow(/googleClientId/);
+  });
+});
+
+describe('pre sign-up trigger', () => {
+  it('is a Node.js 24 function attached to the pre sign-up event', () => {
+    dev.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'nodejs24.x',
+      Handler: 'index.handler',
+    });
+    dev.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: { PreSignUp: Match.anyValue() },
+    });
+    dev.hasResourceProperties('AWS::Lambda::Permission', {
+      Action: 'lambda:InvokeFunction',
+      Principal: 'cognito-idp.amazonaws.com',
+    });
+  });
+
+  it('may only link, create, delete and look up users in user pools of this account', () => {
+    const policies = Object.values(dev.findResources('AWS::IAM::Policy'));
+    const statements = policies.flatMap(
+      (p) =>
+        (p.Properties as { PolicyDocument: { Statement: unknown[] } }).PolicyDocument.Statement,
+    ) as { Action: string | string[]; Resource: unknown }[];
+    const cognitoStatements = statements.filter((s) =>
+      [s.Action].flat().some((a) => a.startsWith('cognito-idp:')),
+    );
+    expect(cognitoStatements).toHaveLength(1);
+    expect([cognitoStatements[0]?.Action].flat().sort()).toEqual([
+      'cognito-idp:AdminCreateUser',
+      'cognito-idp:AdminDeleteUser',
+      'cognito-idp:AdminLinkProviderForUser',
+      'cognito-idp:AdminSetUserPassword',
+      'cognito-idp:ListUsers',
+    ]);
+    const resource = JSON.stringify(cognitoStatements[0]?.Resource);
+    expect(resource).toContain(':cognito-idp:');
+    expect(resource).toContain('userpool/*');
+    for (const s of statements) {
+      expect([s.Action].flat()).not.toContain('*');
+    }
+  });
+
+  it('keeps its logs for one month', () => {
+    dev.hasResourceProperties('AWS::Logs::LogGroup', { RetentionInDays: 30 });
+  });
+});
+
+describe('auth settings for the app', () => {
+  it('writes the settings the app reads to the stage parameter', () => {
+    dev.hasResourceProperties('AWS::SSM::Parameter', {
+      Name: '/hanachan/dev/auth/config',
+      Type: 'String',
+    });
+    const parameter = JSON.stringify(dev.findResources('AWS::SSM::Parameter'));
+    for (const key of [
+      'region',
+      'userPoolId',
+      'clientId',
+      'cognitoDomain',
+      'redirectUri',
+      'logoutUri',
+    ]) {
+      expect(parameter).toContain(key);
+    }
+    expect(parameter).toContain(`https://${SITE}/auth/callback`);
+    expect(parameter).toContain(`https://${SITE}/login`);
+    expect(parameter).toContain('.auth.');
+    expect(parameter).toContain('amazoncognito.com');
+  });
+
+  it('uses the stage prefix in prod', () => {
+    prod.hasResourceProperties('AWS::SSM::Parameter', { Name: '/hanachan/prod/auth/config' });
   });
 });
