@@ -145,6 +145,7 @@ infra/
 - `app/src/server.ts` — 認証プロバイダーを解決し、ゲートと認証モジュールを組み立てる
 - `app/src/http/feature-module.ts` — `AppVariables` に `user`(`CurrentUser | undefined`)を追加し、`CurrentUser` 型を定義する
 - `app/src/http/routes.ts`、`app/src/views/top-page.ts` — トップページにアカウントバー(メールとログアウト)を表示する
+- `app/src/views/html.ts`(新規) — HTML エスケープを、トップページと認証画面で共有する
 - `app/package.json` — 依存の追加(`aws-jwt-verify`、`@aws-sdk/client-cognito-identity-provider`)
 - `app/test/http/app.test.ts` ほか — ゲートを受け取る新しいシグネチャへ更新する
 - `infra/lib/foundation-stack.ts` — `distribution` を公開プロパティにする
@@ -511,7 +512,9 @@ export function createAuthGate(options: AuthGateOptions): MiddlewareHandler<AppE
 **Contracts**: Service [x]
 
 ```typescript
-export function createSameOriginGuard(allowedOrigin: () => Promise<string>): MiddlewareHandler<AppEnv>;
+export function createSameOriginGuard(
+  allowedOrigin: (c: Context<AppEnv>) => Promise<string>,
+): MiddlewareHandler<AppEnv>;
 ```
 - `Origin` ヘッダーが許可するオリジン(AWS では SSM の設定のリダイレクト先のオリジン、ローカルではリクエストの URL のオリジン)と一致し、`Content-Type` が `application/json` の場合だけ通す。不一致は 403
 
