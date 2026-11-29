@@ -27,6 +27,8 @@ Project memory keeps persistent guidance (steering, specs notes, component docs)
 ## Development Guidelines
 - Think in English, generate responses in Japanese. All Markdown content written to project files (e.g., requirements.md, design.md, tasks.md, research.md, validation reports) MUST be written in the target language configured for this specification (see spec.json.language).
 
+- 言語ルール: チャットでの返答、および仕様書・ステアリング・設計書・タスク・レビュー結果などプロジェクト内に書くドキュメントはすべて日本語で書く(spec.json の language は常に `ja`)。コード内の識別子とコミットメッセージは英語でよい。
+
 ## Minimal Workflow
 - Phase 0 (optional): `/kiro-steering`, `/kiro-steering-custom`
 - Discovery: `/kiro-discovery "idea"` — determines action path, writes brief.md + roadmap.md for multi-spec projects
