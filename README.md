@@ -79,7 +79,7 @@ scripts/docker-smoke.sh
 
 ```bash
 # 初回のみ(アカウントとリージョンごと)。デプロイの前提
-npx cdk bootstrap aws://<ACCOUNT_ID>/<REGION>
+cd infra && npx cdk bootstrap aws://<ACCOUNT_ID>/<REGION> -c stage=dev
 
 # デプロイ(差分だけが反映される。失敗時は CloudFormation が自動でロールバックする)
 cd infra
