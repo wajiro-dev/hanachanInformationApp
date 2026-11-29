@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/cdk.out
+**/coverage
+infra/**
+!infra/package.json
+.kiro
+.devin
+docs
+scripts
+*.md

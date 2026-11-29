@@ -1,0 +1,12 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    environment:
+      APP_STAGE: dev
+      CONNECTION_MODE: local
+      PORT: '8080'
+      LOG_LEVEL: info
+    ports:
+      - '8080:8080'
