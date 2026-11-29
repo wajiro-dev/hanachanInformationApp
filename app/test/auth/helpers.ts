@@ -8,7 +8,7 @@ import type { AuthTokens } from '../../src/auth/types.js';
 import type { AppConfig } from '../../src/config/schema.js';
 import type { AppEnv } from '../../src/http/feature-module.js';
 import { createLogger } from '../../src/logging/logger.js';
-import { createServiceRegistry } from '../../src/services/registry.js';
+import { createServiceRegistry, type ServiceRegistry } from '../../src/services/registry.js';
 
 export const EMAIL = 'fan@example.com';
 export const PASSWORD = 'Abcdefgh12';
@@ -22,11 +22,15 @@ const config: AppConfig = {
   aws: undefined,
 };
 
-export function setupAuthApp() {
+export function setupAuthApp(override?: (base: AuthProvider) => AuthProvider) {
   const lines: string[] = [];
   const logger = createLogger(config, { write: (s: string) => void lines.push(s) });
-  const services = createServiceRegistry({ config, logger });
-  const provider: AuthProvider = services.resolve(authProviderDefinition);
+  const registry = createServiceRegistry({ config, logger });
+  const base: AuthProvider = registry.resolve(authProviderDefinition);
+  const provider = override ? override(base) : base;
+  const services: ServiceRegistry = override
+    ? { resolve: <T>() => provider as unknown as T }
+    : registry;
   const app = new Hono<AppEnv>();
   app.use('*', createAuthGate({ provider, cookies: { secure: false }, logger }));
   createAuthModule({

@@ -1,10 +1,19 @@
-import type { Context } from 'hono';
+import type { Context, Handler } from 'hono';
 import type { Logger } from 'pino';
 import type { AppEnv, FeatureModule } from '../http/feature-module.js';
 import { CLIENT_SCRIPT_SOURCE } from './client-script.js';
-import { CONFIRMED_NOTICE, RESET_NOTICE, isAuthErrorKind, messageFor } from './messages.js';
+import {
+  CONFIRMED_NOTICE,
+  RESET_NOTICE,
+  isAuthErrorKind,
+  messageFor,
+  statusFor,
+} from './messages.js';
+import { checkPasswordPolicy } from './password-policy.js';
 import { authProviderDefinition } from './provider.js';
-import type { SessionCookieOptions } from './session.js';
+import { createSameOriginGuard } from './same-origin.js';
+import { clearTokens, readTokens, writeTokens, type SessionCookieOptions } from './session.js';
+import type { AuthErrorKind } from './types.js';
 import { renderConfirmPage } from './views/confirm-page.js';
 import { renderForgotPage } from './views/forgot-page.js';
 import { renderLoginPage } from './views/login-page.js';
@@ -13,6 +22,45 @@ import { renderResetPage } from './views/reset-page.js';
 import { renderSignupPage } from './views/signup-page.js';
 
 export const FIRST_PAGE = '/';
+const LOGIN_PAGE = '/login';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_EMAIL_LENGTH = 254;
+const MAX_SECRET_LENGTH = 256;
+const MAX_CODE_LENGTH = 16;
+
+type Fields = Readonly<Record<string, unknown>>;
+
+async function readFields(c: Context<AppEnv>): Promise<Fields> {
+  try {
+    const body: unknown = await c.req.json();
+    return typeof body === 'object' && body !== null ? (body as Fields) : {};
+  } catch {
+    return {};
+  }
+}
+
+function emailField(fields: Fields): string | undefined {
+  const value = fields.email;
+  if (typeof value !== 'string') return undefined;
+  const email = value.trim().toLowerCase();
+  return email.length <= MAX_EMAIL_LENGTH && EMAIL_PATTERN.test(email) ? email : undefined;
+}
+
+function codeField(fields: Fields, name = 'code'): string | undefined {
+  const value = fields[name];
+  if (typeof value !== 'string') return undefined;
+  const code = value.trim();
+  return code !== '' && code.length <= MAX_CODE_LENGTH ? code : undefined;
+}
+
+function secretField(fields: Fields, name: string): string | undefined {
+  const value = fields[name];
+  return typeof value === 'string' && value !== '' && value.length <= MAX_SECRET_LENGTH
+    ? value
+    : undefined;
+}
+
+const confirmPath = (email: string) => `/signup/confirm?email=${encodeURIComponent(email)}`;
 
 export interface AuthModuleOptions {
   readonly cookies: SessionCookieOptions;
@@ -21,11 +69,28 @@ export interface AuthModuleOptions {
 }
 
 export function createAuthModule(options: AuthModuleOptions): FeatureModule {
-  void options;
+  const { cookies, logger } = options;
+  const sameOrigin = createSameOriginGuard(options.allowedOrigin);
+
   return {
     name: 'auth',
     register(app, services) {
-      void services.resolve(authProviderDefinition);
+      const provider = services.resolve(authProviderDefinition);
+
+      const record = (c: Context<AppEnv>, event: string, result: string) =>
+        logger.info({ event, result, requestId: c.get('requestId') }, 'auth event');
+
+      const failure = (c: Context<AppEnv>, event: string, kind: AuthErrorKind) => {
+        record(c, event, kind);
+        return c.json({ ok: false, error: { kind, message: messageFor(kind) } }, statusFor(kind));
+      };
+
+      const success = (c: Context<AppEnv>, event: string, body: { next?: string } = {}) => {
+        record(c, event, 'ok');
+        return c.json({ ok: true, ...body });
+      };
+
+      const post = (path: string, handler: Handler<AppEnv>) => app.post(path, sameOrigin, handler);
 
       const guestPage = (render: (c: Context<AppEnv>) => string) => (c: Context<AppEnv>) =>
         c.get('user') === undefined ? c.html(render(c)) : c.redirect(FIRST_PAGE, 302);
@@ -68,6 +133,67 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
           'cache-control': 'no-cache',
         }),
       );
+
+      post('/auth/signup', async (c) => {
+        const fields = await readFields(c);
+        const email = emailField(fields);
+        const password = secretField(fields, 'password');
+        if (email === undefined || password === undefined) {
+          return failure(c, 'auth.signup', 'invalid_input');
+        }
+        if (!checkPasswordPolicy(password)) return failure(c, 'auth.signup', 'invalid_password');
+        const result = await provider.signUp({ email, password });
+        if (!result.ok) return failure(c, 'auth.signup', result.error.kind);
+        return success(c, 'auth.signup', { next: confirmPath(email) });
+      });
+
+      post('/auth/confirm', async (c) => {
+        const fields = await readFields(c);
+        const email = emailField(fields);
+        const code = codeField(fields);
+        if (email === undefined || code === undefined) {
+          return failure(c, 'auth.confirm', 'invalid_input');
+        }
+        const confirmed = await provider.confirmSignUp({ email, code });
+        if (!confirmed.ok) return failure(c, 'auth.confirm', confirmed.error.kind);
+        const password = secretField(fields, 'password');
+        if (password !== undefined) {
+          const signedIn = await provider.signIn({ email, password });
+          if (signedIn.ok) {
+            writeTokens(c, signedIn.value, cookies);
+            return success(c, 'auth.confirm', { next: FIRST_PAGE });
+          }
+        }
+        return success(c, 'auth.confirm', { next: `${LOGIN_PAGE}?confirmed=1` });
+      });
+
+      post('/auth/resend', async (c) => {
+        const email = emailField(await readFields(c));
+        if (email === undefined) return failure(c, 'auth.resend', 'invalid_input');
+        const result = await provider.resendConfirmation({ email });
+        if (!result.ok) return failure(c, 'auth.resend', result.error.kind);
+        return success(c, 'auth.resend');
+      });
+
+      post('/auth/login', async (c) => {
+        const fields = await readFields(c);
+        const email = emailField(fields);
+        const password = secretField(fields, 'password');
+        if (email === undefined || password === undefined) {
+          return failure(c, 'auth.login', 'invalid_input');
+        }
+        const result = await provider.signIn({ email, password });
+        if (!result.ok) return failure(c, 'auth.login', result.error.kind);
+        writeTokens(c, result.value, cookies);
+        return success(c, 'auth.login', { next: FIRST_PAGE });
+      });
+
+      post('/auth/logout', async (c) => {
+        const tokens = readTokens(c);
+        if (tokens !== undefined) await provider.signOut({ accessToken: tokens.accessToken });
+        clearTokens(c, cookies);
+        return success(c, 'auth.logout', { next: LOGIN_PAGE });
+      });
     },
   };
 }

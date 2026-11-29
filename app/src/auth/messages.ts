@@ -5,7 +5,8 @@ const MESSAGES: Readonly<Record<AuthErrorKind, string>> = {
   invalid_input: '入力内容を確認してください。',
   invalid_password: `パスワードが規則を満たしていません。${PASSWORD_RULES_TEXT}`,
   invalid_credentials: 'メールアドレスまたはパスワードが正しくありません。',
-  unconfirmed: 'メールアドレスの確認が完了していません。確認コードを入力してください。',
+  unconfirmed:
+    'メールアドレスの確認が完了していません。新規登録の画面から、同じメールアドレスでもう一度登録し、確認コードを入力してください。',
   locked_out:
     'ログインに連続して失敗したため、しばらくログインできません。時間をおいてやり直してください。',
   code_invalid: 'コードが正しくありません。もう一度確認してください。',
