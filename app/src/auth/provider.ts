@@ -1,3 +1,10 @@
+import { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
+import { SSMClient } from '@aws-sdk/client-ssm';
+import { createAwsSecretProvider } from '../services/secrets.js';
+import type { ServiceDefinition } from '../services/registry.js';
+import { createCognitoAuthProvider } from './cognito-provider.js';
+import { createLocalAuthProvider } from './local-provider.js';
+import { createAuthSettingsLoader } from './settings.js';
 import type { AuthResult, AuthTokens, GoogleLoginStart, SessionCheck } from './types.js';
 
 export interface AuthProvider {
@@ -23,3 +30,16 @@ export interface AuthProvider {
   refresh(input: { refreshToken: string }): Promise<AuthResult<AuthTokens>>;
   signOut(input: { accessToken: string }): Promise<void>;
 }
+
+export const authProviderDefinition: ServiceDefinition<AuthProvider> = {
+  name: 'auth',
+  createLocal: () => createLocalAuthProvider(),
+  createAws: (_context, aws) =>
+    createCognitoAuthProvider({
+      settings: createAuthSettingsLoader(
+        createAwsSecretProvider(new SSMClient({ region: aws.region }), aws.secretsPrefix),
+      ),
+      client: new CognitoIdentityProviderClient({ region: aws.region }),
+      fetch,
+    }),
+};
