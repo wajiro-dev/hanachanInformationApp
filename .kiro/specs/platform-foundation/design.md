@@ -144,7 +144,7 @@ graph TB
 ```
 
 ### Modified Files
-- `.gitignore` — `.env`、`node_modules`、`dist`、`cdk.out` を追加する
+- `.gitignore` — 新規作成する。`.env`、`node_modules`、`dist`、`cdk.out` を除外する
 - `.kiro/steering/tech.md` — TypeScript 6.0 固定の理由と、Lambda Web Functions を採用しなかった理由を追記する
 
 > 後続仕様は `app/src/<feature>/` を追加し、`FeatureModule` を `app.ts` の呼び出し側(`server.ts`)に登録する。基盤のファイルへの変更は登録の1行だけを想定する。

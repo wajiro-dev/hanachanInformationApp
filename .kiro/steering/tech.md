@@ -27,6 +27,10 @@
 - **Lambda コンテナ**: 低コスト・サーバー管理不要。ALB や常時稼働サーバーは使わない
 - **キャッシュは DynamoDB(TTL)**: 外部サイトへの取得負荷を抑える。表示時の取得は必ずキャッシュ経由
 - **X は公式埋め込み**: 自前で取得・保存しない
+- **TypeScript は 6.0 系に固定**: typescript-eslint が 7.x に未対応のため。対応後に更新を検討する
+- **Lambda Web Adapter を採用**: Lambda Web Functions(Node.js 専用のネイティブ HTTP 実行)はコンテナ非対応のため見送り。将来の再検討対象
+- **関数 URL は AWS_IAM + CloudFront OAC**: POST/PUT は本文の SHA256(`x-amz-content-sha256`)が必要
+- **Node.js は 24 を使う**: ローカルも `.nvmrc` に合わせる
 - **履歴を持たない AI チャット**: 会話内容は保存しない。Guardrails、レート制限、コスト上限を設ける
 
 ## Development Standards
