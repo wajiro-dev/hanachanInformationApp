@@ -61,6 +61,7 @@ function secretField(fields: Fields, name: string): string | undefined {
 }
 
 const confirmPath = (email: string) => `/signup/confirm?email=${encodeURIComponent(email)}`;
+const resetPath = (email: string) => `/reset-password?email=${encodeURIComponent(email)}`;
 
 export interface AuthModuleOptions {
   readonly cookies: SessionCookieOptions;
@@ -186,6 +187,28 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
         if (!result.ok) return failure(c, 'auth.login', result.error.kind);
         writeTokens(c, result.value, cookies);
         return success(c, 'auth.login', { next: FIRST_PAGE });
+      });
+
+      post('/auth/forgot', async (c) => {
+        const email = emailField(await readFields(c));
+        if (email === undefined) return failure(c, 'auth.forgot', 'invalid_input');
+        const result = await provider.forgotPassword({ email });
+        if (!result.ok) return failure(c, 'auth.forgot', result.error.kind);
+        return success(c, 'auth.forgot', { next: resetPath(email) });
+      });
+
+      post('/auth/reset', async (c) => {
+        const fields = await readFields(c);
+        const email = emailField(fields);
+        const code = codeField(fields);
+        const newPassword = secretField(fields, 'newPassword');
+        if (email === undefined || code === undefined || newPassword === undefined) {
+          return failure(c, 'auth.reset', 'invalid_input');
+        }
+        if (!checkPasswordPolicy(newPassword)) return failure(c, 'auth.reset', 'invalid_password');
+        const result = await provider.confirmForgotPassword({ email, code, newPassword });
+        if (!result.ok) return failure(c, 'auth.reset', result.error.kind);
+        return success(c, 'auth.reset', { next: `${LOGIN_PAGE}?reset=1` });
       });
 
       post('/auth/logout', async (c) => {
