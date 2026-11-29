@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../../src/config/load-config.js';
+
+describe('loadConfig', () => {
+  it('applies defaults for port and log level', () => {
+    const r = loadConfig({ APP_STAGE: 'dev', CONNECTION_MODE: 'local' });
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        stage: 'dev',
+        connectionMode: 'local',
+        port: 8080,
+        logLevel: 'info',
+        aws: undefined,
+      },
+    });
+  });
+
+  it('reports every missing required name at once', () => {
+    const r = loadConfig({});
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.map((e) => e.name)).toEqual(['APP_STAGE', 'CONNECTION_MODE']);
+  });
+
+  it('requires region and prefix in aws mode', () => {
+    const r = loadConfig({ APP_STAGE: 'dev', CONNECTION_MODE: 'aws' });
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.error.map((e) => e.name)).toEqual(['AWS_REGION', 'SECRETS_PARAMETER_PREFIX']);
+  });
+
+  it('returns aws settings in aws mode', () => {
+    const r = loadConfig({
+      APP_STAGE: 'prod',
+      CONNECTION_MODE: 'aws',
+      AWS_REGION: 'ap-northeast-1',
+      SECRETS_PARAMETER_PREFIX: '/hanachan/prod/',
+      PORT: '3000',
+    });
+    expect(r.ok && r.value.aws).toEqual({
+      region: 'ap-northeast-1',
+      secretsPrefix: '/hanachan/prod/',
+    });
+    expect(r.ok && r.value.port).toBe(3000);
+  });
+
+  it('forbids prod with local', () => {
+    const r = loadConfig({ APP_STAGE: 'prod', CONNECTION_MODE: 'local' });
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.error).toEqual([
+        expect.objectContaining({ kind: 'forbidden', name: 'CONNECTION_MODE' }),
+      ]);
+  });
+
+  it('reports invalid values together with missing ones', () => {
+    const r = loadConfig({ APP_STAGE: 'staging', PORT: 'abc', LOG_LEVEL: 'loud' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.map((e) => [e.kind, e.name])).toEqual([
+        ['invalid', 'APP_STAGE'],
+        ['missing', 'CONNECTION_MODE'],
+        ['invalid', 'LOG_LEVEL'],
+        ['invalid', 'PORT'],
+      ]);
+    }
+  });
+});
