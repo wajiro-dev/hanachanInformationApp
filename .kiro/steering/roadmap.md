@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Overview
-=LOVE 大場花菜さんの情報をまとめる、複数ユーザー向けの非公式ファンサイト。Node.js(TypeScript)製の簡易アプリをコンテナ化し、AWS上のLambdaコンテナで動かす。全ページログイン必須(Cognito: 2段階認証・Googleログイン)。新着はSESでメール通知し、Bedrockを使ったAIチャットボットを提供する。
+=LOVE 大場花菜さんの情報をまとめる、複数ユーザー向けの非公式ファンサイト。Node.js(TypeScript)製の簡易アプリをコンテナ化し、AWS上のLambdaコンテナで動かす。全ページログイン必須(Cognito: Googleログイン)。新着はSESでメール通知し、Bedrockを使ったAIチャットボットを提供する。
 
 ## Approach Decision
 - **Chosen**: TypeScript(Hono等) + Lambdaコンテナイメージ(Lambda Web Adapter) + CloudFront + Cognito + DynamoDB + SES、IaCはAWS CDK(TypeScript)。同一イメージをローカルDockerでも動作させる。
@@ -9,7 +9,7 @@
 - **Rejected alternatives**: PHP(Bref/Laravel)は言語をTypeScriptに統一する方針により不採用。Lightsail Containers/ECS Fargate+ALBは固定費が高く簡易アプリには過剰。App Runnerは新規受付状況が不確実なため除外。
 
 ## Scope
-- **In**: 大場花菜さんの情報一覧、Cognitoによるログイン/ログアウト・2段階認証・Googleログイン、新着のメール通知、AIチャットボット(Bedrock)、コンテナ化とAWSデプロイ。
+- **In**: 大場花菜さんの情報一覧、Cognitoによるログイン/ログアウト・Googleログイン、新着のメール通知、AIチャットボット(Bedrock)、コンテナ化とAWSデプロイ。
 - **Out**: SNS投稿のスクレイピング・自前保存・転載、画像/文章の無断転載、管理用の大規模CMS。
 
 ## Constraints
@@ -27,7 +27,7 @@
 
 ## Specs (dependency order)
 - [x] platform-foundation -- TypeScriptコンテナアプリの土台、ローカルDocker、CDKによるAWSデプロイ、CloudFront+HTTPS。Dependencies: none
-- [ ] auth-cognito -- Cognitoログイン/ログアウト、2段階認証(TOTP)、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
+- [ ] auth-cognito -- Cognitoログイン/ログアウト、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
 - [ ] info-feed -- 大場花菜さんの情報一覧(プロフィール、X公式埋め込み、公式リンク、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
 - [ ] new-post-notification -- 新着検知、SESメール通知、通知ON/OFF設定、配信停止。Dependencies: auth-cognito, info-feed
 - [ ] ai-chatbot -- Bedrockを使ったAIチャット(認証済みユーザー限定、info-feedの情報を根拠に回答、履歴保存なし)。Dependencies: platform-foundation, auth-cognito, info-feed

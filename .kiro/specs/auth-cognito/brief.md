@@ -7,14 +7,14 @@
 認証なし。
 
 ## Desired Outcome
-Cognitoでサインアップ/ログイン/ログアウトでき、2段階認証(TOTP)とGoogleログインが使える。未ログインはログイン画面へ誘導される。
+Cognitoでサインアップ/ログイン/ログアウトでき、Googleログインが使える。未ログインはログイン画面へ誘導される。
 
 ## Approach
 Cognito User Pool + Hosted UI(または自前画面)。Googleは外部IdPとして連携。
 
 ## Scope
-- **In**: User Pool、サインアップ/ログイン/ログアウト、TOTP MFA、Google連携、セッション管理、全ルートの認可、認証メール(Cognito×SES)
-- **Out**: 情報表示、新着通知
+- **In**: User Pool、サインアップ/ログイン/ログアウト、Google連携、セッション管理、全ルートの認可、認証メール(Cognito×SES)
+- **Out**: 情報表示、新着通知、2段階認証(TOTP。当面なし)
 
 ## Boundary Candidates
 - User Pool/アプリクライアント(CDK)
