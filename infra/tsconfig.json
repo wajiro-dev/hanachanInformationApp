@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "rootDir": "." },
-  "include": ["bin", "lib", "test", "vitest.config.ts"]
+  "include": ["bin", "lib", "lambda", "test", "vitest.config.ts"]
 }
