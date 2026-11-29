@@ -4,7 +4,7 @@ export interface ClientElement {
   readonly dataset: Readonly<Record<string, string | undefined>>;
   addEventListener(
     type: 'submit' | 'click',
-    listener: (event: { preventDefault(): void }) => void,
+    listener: (event: { preventDefault(): void }) => unknown,
   ): void;
 }
 
@@ -110,7 +110,7 @@ export function installAuthClient(env: ClientEnv): void {
   for (const form of Array.from(env.document.querySelectorAll('form[data-auth-form]'))) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      void (async () => {
+      return (async () => {
         clearMessages(form);
         const endpoint = form.dataset.endpoint;
         if (endpoint === undefined) return;
@@ -143,7 +143,7 @@ export function installAuthClient(env: ClientEnv): void {
 
   for (const button of Array.from(env.document.querySelectorAll('[data-auth-action]'))) {
     button.addEventListener('click', () => {
-      void (async () => {
+      return (async () => {
         const form = button.closest('form');
         const endpoint = button.dataset.endpoint;
         if (!form || endpoint === undefined) return;
@@ -169,7 +169,7 @@ export function installAuthClient(env: ClientEnv): void {
 
   for (const button of Array.from(env.document.querySelectorAll('[data-auth-logout]'))) {
     button.addEventListener('click', () => {
-      void (async () => {
+      return (async () => {
         const result = await post('/auth/logout', {});
         if (result.ok && result.next !== undefined) env.location.href = result.next;
       })();

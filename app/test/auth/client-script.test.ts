@@ -7,7 +7,7 @@ import {
   type ClientEnv,
 } from '../../src/auth/client-script.js';
 
-type Listener = (event: { preventDefault(): void }) => void;
+type Listener = (event: { preventDefault(): void }) => unknown;
 
 class FakeElement {
   hidden = false;
@@ -27,12 +27,11 @@ class FakeElement {
   }
   async fire(type: string) {
     let prevented = false;
-    this.listeners.get(type)?.({
+    await this.listeners.get(type)?.({
       preventDefault() {
         prevented = true;
       },
     });
-    await new Promise((resolve) => setTimeout(resolve, 25));
     return prevented;
   }
 }

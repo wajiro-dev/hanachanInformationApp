@@ -1,11 +1,9 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
+import { createAuth } from './auth/index.js';
 import { loadConfig } from './config/load-config.js';
-import type { FeatureModule } from './http/feature-module.js';
 import { createLogger } from './logging/logger.js';
 import { createServiceRegistry } from './services/registry.js';
-
-const modules: readonly FeatureModule[] = [];
 
 const result = loadConfig(process.env);
 if (!result.ok) {
@@ -16,7 +14,14 @@ if (!result.ok) {
 const config = result.value;
 const logger = createLogger(config);
 const services = createServiceRegistry({ config, logger });
-const app = createApp({ config, logger, services, modules });
+const auth = createAuth({ config, logger, services });
+const app = createApp({
+  config,
+  logger,
+  services,
+  gate: auth.gate,
+  modules: [auth.module],
+});
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   logger.info({ port: info.port }, 'server started');

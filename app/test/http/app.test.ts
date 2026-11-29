@@ -20,6 +20,7 @@ function setup(modules: readonly FeatureModule[] = []) {
     config,
     logger,
     services: createServiceRegistry({ config, logger }),
+    gate: async (_c, next) => next(),
     modules,
   });
   return { app, logs: () => lines.map((l) => JSON.parse(l) as Record<string, unknown>) };
