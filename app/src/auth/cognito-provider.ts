@@ -15,9 +15,18 @@ import {
   type ResendConfirmationCodeCommandOutput,
   type SignUpCommandOutput,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { CognitoJwtVerifier } from 'aws-jwt-verify';
+import { JwtBaseError, JwtExpiredError } from 'aws-jwt-verify/error';
 import type { AuthProvider } from './provider.js';
-import type { AuthSettingsLoader } from './settings.js';
-import { fail, ok, type AuthErrorKind, type AuthResult, type AuthTokens } from './types.js';
+import type { AuthSettings, AuthSettingsLoader } from './settings.js';
+import {
+  fail,
+  ok,
+  type AuthErrorKind,
+  type AuthResult,
+  type AuthTokens,
+  type SessionCheck,
+} from './types.js';
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const LOCKOUT_MESSAGE = 'Password attempts exceeded';
@@ -286,5 +295,125 @@ export function createCognitoPasswordOperations(
         // Sign out is best effort; the browser cookies are cleared regardless.
       }
     },
+  };
+}
+
+export interface IdTokenVerifier {
+  verify(idToken: string): Promise<Record<string, unknown>>;
+}
+
+export function createCognitoIdTokenVerifier(settings: AuthSettings): IdTokenVerifier {
+  const verifier = CognitoJwtVerifier.create({
+    userPoolId: settings.userPoolId,
+    tokenUse: 'id',
+    clientId: settings.clientId,
+  });
+  return { verify: async (idToken) => ({ ...(await verifier.verify(idToken)) }) };
+}
+
+export interface CognitoAuthDeps extends CognitoPasswordDeps {
+  readonly fetch: typeof fetch;
+  readonly createVerifier?: (settings: AuthSettings) => IdTokenVerifier;
+}
+
+const GOOGLE_IDENTITY_PROVIDER = 'Google';
+
+export function createCognitoAuthProvider(deps: CognitoAuthDeps): AuthProvider {
+  const passwordOperations = createCognitoPasswordOperations(deps);
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const createVerifier = deps.createVerifier ?? createCognitoIdTokenVerifier;
+  let verifier: IdTokenVerifier | undefined;
+
+  const getVerifier = async (): Promise<IdTokenVerifier> => {
+    verifier ??= createVerifier(await deps.settings.get());
+    return verifier;
+  };
+
+  const verifyIdToken = async (idToken: string): Promise<SessionCheck> => {
+    try {
+      const payload = await (await getVerifier()).verify(idToken);
+      const { sub, email } = payload;
+      if (typeof sub !== 'string' || sub === '' || typeof email !== 'string' || email === '') {
+        return { kind: 'invalid' };
+      }
+      return { kind: 'ok', user: { id: sub, email } };
+    } catch (err) {
+      if (err instanceof JwtExpiredError) return { kind: 'expired' };
+      if (err instanceof JwtBaseError) return { kind: 'invalid' };
+      throw err;
+    }
+  };
+
+  return {
+    ...passwordOperations,
+
+    async startGoogleLogin({ state, codeChallenge }) {
+      try {
+        const settings = await deps.settings.get();
+        const url = new URL(`https://${settings.cognitoDomain}/oauth2/authorize`);
+        url.search = new URLSearchParams({
+          response_type: 'code',
+          client_id: settings.clientId,
+          redirect_uri: settings.redirectUri,
+          scope: 'openid email',
+          identity_provider: GOOGLE_IDENTITY_PROVIDER,
+          state,
+          code_challenge: codeChallenge,
+          code_challenge_method: 'S256',
+        }).toString();
+        return ok({ redirectUrl: url.toString() });
+      } catch {
+        return fail('unavailable');
+      }
+    },
+
+    async completeGoogleLogin({ code, codeVerifier }) {
+      let response: Response;
+      try {
+        const settings = await deps.settings.get();
+        response = await deps.fetch(`https://${settings.cognitoDomain}/oauth2/token`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            grant_type: 'authorization_code',
+            client_id: settings.clientId,
+            code,
+            redirect_uri: settings.redirectUri,
+            code_verifier: codeVerifier,
+          }).toString(),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      } catch {
+        return fail('unavailable');
+      }
+      if (!response.ok) return fail(response.status < 500 ? 'google_denied' : 'unavailable');
+      let body: unknown;
+      try {
+        body = await response.json();
+      } catch {
+        return fail('unavailable');
+      }
+      const record = (typeof body === 'object' && body !== null ? body : {}) as Record<
+        string,
+        unknown
+      >;
+      const { id_token: idToken, access_token: accessToken, refresh_token: refreshToken } = record;
+      if (
+        typeof idToken !== 'string' ||
+        typeof accessToken !== 'string' ||
+        typeof refreshToken !== 'string'
+      ) {
+        return fail('unavailable');
+      }
+      try {
+        const check = await verifyIdToken(idToken);
+        if (check.kind !== 'ok') return fail('google_denied');
+      } catch {
+        return fail('unavailable');
+      }
+      return ok({ idToken, accessToken, refreshToken });
+    },
+
+    verifySession: (tokens) => verifyIdToken(tokens.idToken),
   };
 }
