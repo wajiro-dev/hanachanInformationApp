@@ -130,6 +130,8 @@ graph TB
 
 点線の「Later」は、後続仕様が追加する予定のサービスで、この基盤では作らない。基盤はそれらを載せるための入口(`ServiceDefinition`)だけを提供する。
 
+AWS アイコン付きの構成図は `docs/architecture/platform-foundation.drawio` にある(draw.io / diagrams.net で開ける)。
+
 **Architecture Integration**:
 - Selected pattern: 単一の Hono アプリ + Lambda Web Adapter。外部サービスはサービス定義で包み、ローカル代替と AWS を切り替える
 - Domain/feature boundaries: 基盤は共通部分だけを持つ。後続機能は `FeatureModule` として経路を追加し、サービスは `ServiceDefinition` で登録する
