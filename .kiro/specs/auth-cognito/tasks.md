@@ -68,7 +68,7 @@
   - 単体テストで、属性、有効期間、AWS 接続とローカルの切り替え、読み取り、削除が検証され、成功する
   - _Boundary: SessionCookies_
   - _Requirements: 2.1, 2.3, 5.1, 5.2, 5.5, 8.4_
-- [ ] 4.2 (P) Google ログインの state と PKCE を実装する
+- [x] 4.2 (P) Google ログインの state と PKCE を実装する
   - 開始時に、state と code_verifier を乱数から作り、10 分で消える一時 Cookie に保存し、challenge を返す
   - 戻りでは、state が一致する場合だけ code_verifier を返し、一時 Cookie を削除する(再利用できない)
   - 単体テストで、一致、不一致、Cookie なし、再利用の拒否、challenge の導出、Cookie の属性が検証され、成功する
