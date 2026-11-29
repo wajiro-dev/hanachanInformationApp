@@ -116,6 +116,7 @@ app/src/auth/
 ├── cognito-provider.ts    # Cognito 版 AuthProvider(API 呼び出し、OAuth、JWT 検証、エラー変換)
 ├── local-provider.ts      # ローカル版 AuthProvider(メモリ上、確認コード固定)
 ├── password-policy.ts     # パスワード規則の判定と表示文言(CDK の設定と同じ値)
+├── messages.ts            # 失敗の種別ごとの日本語の定型文と HTTP 状態コード
 ├── session.ts             # 認証 Cookie の読み書き(名前、属性、有効期間)
 ├── oauth-state.ts         # Google ログインの state、PKCE の生成、検証、一時 Cookie
 ├── gate.ts                # 認証ゲート(公開パスの許可リスト、更新、未認証の応答)

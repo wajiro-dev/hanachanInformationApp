@@ -12,12 +12,13 @@ platform-foundation の実装で具体化済み。後続仕様はこのパター
 **Location**: `/app/`
 **Purpose**: Web アプリ本体。共通基盤(`config`、`logging`、`services`、`http`、`views`)と、機能ごとのモジュール(`auth`、`feed`、`notification`、`chatbot`)
 **Example**: `/app/src/feed/` に情報一覧のルート、サービス、情報源アダプタ。テストは `/app/test/` に `src` と同じ構成で置く
-**Extension points**: 経路は `FeatureModule` を `app/src/server.ts` の `modules` に渡して追加する。外部サービスは `ServiceDefinition`(`createLocal` / `createAws`)で登録し、`ServiceRegistry` が接続モードに応じて解決する
+**Extension points**: 経路は `FeatureModule` を `app/src/server.ts` の `modules` に渡して追加する。`createApp` は認証ゲートを必須で受け取り、全ルートをログイン必須にする(公開パスは `auth/gate.ts` の許可リストだけ)。後続機能は `auth/index.ts` の `getCurrentUser(c)` でログイン中のユーザーを取得する。外部サービスは `ServiceDefinition`(`createLocal` / `createAws`)で登録し、`ServiceRegistry` が接続モードに応じて解決する
+**Auth module**: `/app/src/auth/` に、プロバイダー(Cognito 版とローカル版を `ServiceDefinition` で切り替え)、ゲート、画面と `/auth/*` のルート、Cookie、Google ログインの state を置く。`/auth/` 配下は予約済み
 
 ### Infrastructure
 **Location**: `/infra/`
 **Purpose**: AWS CDK のスタック定義。環境名は `-c stage=dev|prod` で必須指定し、命名と削除ポリシーは `lib/stage.ts` に集約する
-**Example**: `lib/foundation-stack.ts`(基盤)。後続は認証スタック、通知スタックなど機能単位で追加する
+**Example**: `lib/foundation-stack.ts`(基盤)、`lib/auth-stack.ts`(認証。基盤の CloudFront のドメインを参照する一方向)、`lambda/pre-signup/`(Cognito のトリガー)。後続は通知スタックなど機能単位で追加する
 
 ### Container
 **Location**: `/app/Dockerfile`(ビルドコンテキストはリポジトリ直下)、`/docker-compose.yml`、`/.dockerignore`

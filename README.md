@@ -37,7 +37,7 @@ npm run check      # 型検査 + 静的検査 + テストをまとめて実行
 docker compose up --build
 ```
 
-<http://localhost:8080/> がトップページ、`/healthz` がヘルスチェック。ローカルでは接続モードが `local` で、AWS には接続しない。ビルドしたイメージの疎通確認は次のコマンドで行う。
+<http://localhost:8080/> を開くとログイン画面へ誘導される(全ページがログイン必須。`/healthz` と認証の画面だけ認証なしで開ける)。ローカルでは接続モードが `local` で、AWS には接続しない。認証のローカルでの動かし方は「認証(Cognito)」を参照。ビルドしたイメージの疎通確認は次のコマンドで行う。
 
 ```bash
 scripts/docker-smoke.sh
@@ -68,7 +68,8 @@ scripts/docker-smoke.sh
                                                                     └─ SSM Parameter Store(秘密情報)
 ```
 
-- 1スタック(`HanachanFoundation-<stage>`)で、関数、関数 URL、CloudFront、ロググループ(保持 30 日)、実行ロールを作る
+- 基盤スタック(`HanachanFoundation-<stage>`)で、関数、関数 URL、CloudFront、ロググループ(保持 30 日)、実行ロールを作る
+- 認証スタック(`HanachanAuth-<stage>`)で、Cognito のユーザープール、アプリクライアント、ドメイン、Google の外部 IdP、Pre sign-up トリガーを作る(詳細は「認証(Cognito)」)
 - 関数 URL は `AWS_IAM` で、CloudFront の OAC からだけ呼べる。HTTP は HTTPS へリダイレクトされる
 - 実行ロールはログ出力と `/hanachan/<stage>/*` の SSM 読み取りだけ
 - 常時課金されるリソース(ALB、NAT ゲートウェイ、プロビジョニング済み同時実行)は作らない
@@ -82,8 +83,9 @@ scripts/docker-smoke.sh
 cd infra && npx cdk bootstrap aws://<ACCOUNT_ID>/<REGION> -c stage=dev
 
 # デプロイ(差分だけが反映される。失敗時は CloudFormation が自動でロールバックする)
+# 認証スタックは Google のクライアント ID が必須。事前準備は「認証(Cognito)」を参照
 cd infra
-npx cdk deploy -c stage=dev
+npx cdk deploy --all -c stage=dev -c googleClientId=<id>.apps.googleusercontent.com
 ```
 
 デプロイすると出力 `SiteUrl` に公開 URL(`https://<distribution>.cloudfront.net`)が表示される。デプロイ後の確認:
@@ -92,7 +94,7 @@ npx cdk deploy -c stage=dev
 scripts/deploy-smoke.sh https://<distribution>.cloudfront.net
 ```
 
-HTTPS の応答、HTTP から HTTPS へのリダイレクト、本文ハッシュ付きの POST の到達、通常時の応答時間(目安 3 秒以内)を確認する。最初のリクエストの時間はコールドスタートを含む。
+HTTPS の応答、HTTP から HTTPS へのリダイレクト、未ログインのページ要求がログイン画面へ誘導されること、非ページ要求が 401 になること、公開ページの到達、本文ハッシュ付きの POST の到達(認証 API の応答で判定)、通常時の応答時間(目安 3 秒以内)を確認する。最初のリクエストの時間はコールドスタートを含む。
 
 ## 削除
 
@@ -113,6 +115,49 @@ aws ssm put-parameter --name /hanachan/dev/<name> --type SecureString --value '<
 
 アプリは `SecretProvider.getSecret('<name>')` で取得する。ローカルでは環境変数 `SECRET_<NAME>` から読む。
 
+## 認証(Cognito)
+
+ログインは、メールアドレスとパスワード、または Google アカウントの 2 つだけ。2 段階認証(TOTP)は扱わない。ログイン状態は最長 1 日保持される。画面(`/login`、`/signup`、`/signup/confirm`、`/forgot-password`、`/reset-password`、`/privacy`)は本アプリの自前画面で、Cognito の標準ログイン画面は使わない。
+
+### ローカルでの動かし方
+
+`docker compose up --build` で起動し、<http://localhost:8080/> を開く。AWS には接続せず、ユーザーと認証状態はメモリ上に持つ(再起動で消える)。
+
+- 新規登録の確認コードと、パスワード再設定コードは、固定値 `000000`
+- 新規登録は、確認コードの入力に成功するとパスワードの再入力なしでログインできる
+- 「Google でログイン」は外部へ出ず、`local-google@example.com` のユーザーでログインする
+- `CONNECTION_MODE=local` でだけ使える(`prod` では使えない)
+
+### AWS で使うための事前準備(デプロイ前の運用者作業)
+
+1. **Google の OAuth クライアントを作る**: Google Cloud Console で「ウェブ アプリケーション」の OAuth クライアントを作成し、承認済みのリダイレクト URI に `https://hanachan-<stage>-<ACCOUNT_ID>.auth.<REGION>.amazoncognito.com/oauth2/idpresponse` を登録する(ドメインの接頭辞は環境名とアカウント ID で決まる)。OAuth 同意画面には、プライバシーポリシーの URL として `https://<CloudFront のドメイン>/privacy` を登録する(CloudFront のドメインは基盤のデプロイ後に分かる。独自ドメインの導入時に見直す)
+2. **クライアントシークレットを Secrets Manager に登録する**(リポジトリには入れない)
+
+   ```bash
+   aws secretsmanager create-secret --name hanachan/<stage>/google-oauth --secret-string '{"clientSecret":"<secret>"}'
+   ```
+
+3. **認証メールの送信元を用意する**: SES で送信元のメールアドレスまたはドメインを検証し、`-c sesFromEmail=<address>`(必要なら `-c sesRegion=<region>`)で指定する。指定しない場合は Cognito 既定の送信になり、1 日の送信数の上限が小さい(dev 用)
+   - **SES のサンドボックス**: 初期状態では、検証済みの宛先にしか届かない。それ以外の宛先へのメールは送信に失敗し、利用者には「メールを送信できませんでした」と表示される(成功は装わない)。本番で一般の利用者へ送るには、SES の本番アクセスを申請する
+4. **プライバシーポリシーの本文を確認する**: `/privacy` の本文は最小の文面。公開前に運営者が確認し、お問い合わせ先を記載する
+
+### デプロイ
+
+```bash
+cd infra
+npx cdk deploy --all -c stage=dev -c googleClientId=<id>.apps.googleusercontent.com \
+  [-c sesFromEmail=no-reply@example.com] [-c sesRegion=ap-northeast-1]
+```
+
+基盤(`HanachanFoundation-<stage>`)が先、認証(`HanachanAuth-<stage>`)が後になる(認証が基盤の CloudFront のドメインを参照する一方向)。`googleClientId` を指定しないと synth がエラーになる。認証スタックは、アプリが実行時に読む設定を SSM パラメータ `/hanachan/<stage>/auth/config` に書く。
+
+### 運用上の注意
+
+- `/auth/` 配下は認証の API 用に予約されていて、認証なしで開く。保護すべきルートはこの下に作らない
+- 認証なしで開けるパスの許可リストは `app/src/auth/gate.ts` の `PUBLIC_PATHS` で、変更は後続機能への影響が大きい(`createApp` が `gate` を必須で受け取り、許可リスト以外はすべてログインが必要)
+- パスワード、確認コード、トークン、メールアドレスはログに出さない
+- デプロイ後に、実環境で次の挙動を確認する: サインアップから確認コード入力までの一連(`scripts/deploy-smoke.sh` の後)、SES サンドボックスで未検証の宛先へ送ったときの応答、未確認ユーザーのログイン時の応答、Google とパスワードのアカウントの統合(`sub` が同じになること)、Google の `email_verified` の対応付け、認証 Cookie の合計サイズ
+
 ## 費用の目安
 
 小規模な利用(月に数千リクエスト程度)で、月額は数ドル以内の見込み。Lambda、CloudFront、SSM の標準パラメータは無料枠または従量で、ほぼ 0 円。常時かかるのは次の少額のみ。
@@ -127,5 +172,5 @@ aws ssm put-parameter --name /hanachan/dev/<name> --type SecureString --value '<
 
 - **POST / PUT の本文ハッシュ**: CloudFront の OAC で関数 URL に接続するため、本文を持つリクエストには `x-amz-content-sha256`(本文の SHA-256)が必要。ブラウザからのフォーム送信などを設計するときは、クライアント側でハッシュを付ける必要がある。`scripts/deploy-smoke.sh` が到達を確認する
 - **接続モードの規則**: 外部サービスは `ServiceDefinition`(`createLocal` / `createAws`)で登録し、モードの判断は `ServiceRegistry` だけが行う。`local` では AWS 用の生成を呼ばない。本番(`prod`)では `local` を使えない
-- **機能の追加**: `FeatureModule` を `app/src/server.ts` の `modules` に渡すだけで経路を追加できる。基盤の経路(`/`、`/healthz`)は上書きできない
-- **ヘルスチェック**: `/healthz` は外部サービスに接続しない。認証を導入する仕様でも、この経路は認証の対象外にする
+- **機能の追加**: `FeatureModule` を `app/src/server.ts` の `modules` に渡すだけで経路を追加できる。基盤の経路(`/`、`/healthz`)は上書きできない。追加した経路は、公開パスの許可リストに無い限り、自動でログイン必須になる。ログイン中のユーザーは `app/src/auth/index.ts` の `getCurrentUser(c)` で取得する
+- **ヘルスチェック**: `/healthz` は外部サービスに接続せず、認証の対象外(認証を導入した後も変わらない)
