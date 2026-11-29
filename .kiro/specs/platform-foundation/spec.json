@@ -1,0 +1,24 @@
+{
+  "feature_name": "platform-foundation",
+  "created_at": "2026-11-29T08:22:35Z",
+  "updated_at": "2026-11-29T08:22:35Z",
+  "language": "ja",
+  "phase": "initialized",
+  "approvals": {
+    "requirements": {
+      "generated": false,
+      "approved": false
+    },
+    "design": {
+      "generated": false,
+      "approved": false
+    },
+    "tasks": {
+      "generated": false,
+      "approved": false
+    }
+  },
+  "ready_for_implementation": false
+}
+
+
