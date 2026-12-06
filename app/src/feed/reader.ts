@@ -1,4 +1,5 @@
 import type { ServiceDefinition } from '../services/registry.js';
+import { createDynamoDocumentClient, createDynamoFeedStore } from './dynamo-store.js';
 import { createMemoryFeedStore } from './memory-store.js';
 import type { AutoFetchMode, FeedSnapshot, ParsedItem, SourceKind, SourceState } from './types.js';
 
@@ -16,8 +17,6 @@ export interface FeedWriter {
 export const feedStoreDefinition: ServiceDefinition<FeedReader> = {
   name: 'feed',
   createLocal: () => createMemoryFeedStore(),
-  // DynamoDB 実装はタスク 2.2 で差し替える
-  createAws: () => {
-    throw new Error('DynamoDB feed store is not implemented until task 2.2');
-  },
+  createAws: (_context, aws) =>
+    createDynamoFeedStore(createDynamoDocumentClient(aws.region), aws.feedTableName).reader,
 };
