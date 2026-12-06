@@ -10,11 +10,15 @@
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "3.1174.0",
+    "@aws-sdk/client-dynamodb": "3.1174.0",
     "@aws-sdk/client-ssm": "3.1174.0",
+    "@aws-sdk/lib-dynamodb": "3.1174.0",
     "@hono/node-server": "2.1.11",
     "aws-jwt-verify": "5.2.1",
+    "cheerio": "1.2.0",
     "hono": "4.13.19",
     "pino": "10.4.0",
+    "robots-parser": "3.1.2",
     "zod": "4.6.7"
   }
 }
