@@ -81,7 +81,7 @@
   - _Requirements: 4.3, 4.4, 4.6, 7.3_
 
 - [ ] 4. 収集の組み立て
-- [ ] 4.1 収集1回分の手順を作る
+- [x] 4.1 収集1回分の手順を作る
   - 無効または連絡先なしならゲートを無効で記録して外部アクセスなしで終了し、有効なら情報源ごとに間隔保護・robots 確認・取得・解析・絞り込み・保存・状態更新を独立して行う
   - 失敗は失敗回数とバックオフを更新し、0件解析は項目を更新せず形式不一致として記録する。robots 禁止は失敗回数を増やさず記録する。読み取れない項目と各結果は構造化ログに残す
   - フェイクの取得処理と保存で、無効時に外部アクセス0回、対象の項目だけが保存される、0件解析で項目不更新、robots 禁止で取得しない、連続失敗で次回試行時刻が延びる、最小間隔内の再実行で取得しない、が確認できる
@@ -177,3 +177,5 @@
 - 3.2: `buildItem(kind, raw)` が共通検証。アダプタは日付要素だけを渡し、本文を hint に漏らさない
 - 2.1/2.2: 収集 Lambda は `createDynamoFeedStore(client, table).writer` を使う(`reader.ts` の `feedStoreDefinition` は Web 用の reader のみ)
 - 3.1: 密着した2つ目の「※」(`※A ※大場花菜`)は false(取りこぼし側に倒れる)
+- 4.1: `runCollection(deps)` の deps は `now`/`writer`/`createFetcher(contact)`/`readAutoFetchMode`/`readContact`/`adapters`/`logger`。`readContact` の例外は伝播する。4.2 の `flags.readContact` は SSM エラー時に `undefined` を返し、連絡先なし(=無効扱い)にすること
+- 4.1: `robots_blocked` でも `lastAttemptAt` を更新し、最小間隔の保護で robots.txt への再アクセスを抑える
