@@ -8,7 +8,11 @@ const local: AppConfig = { ...base, connectionMode: 'local', aws: undefined };
 const aws: AppConfig = {
   ...base,
   connectionMode: 'aws',
-  aws: { region: 'ap-northeast-1', secretsPrefix: '/hanachan/dev/' },
+  aws: {
+    region: 'ap-northeast-1',
+    secretsPrefix: '/hanachan/dev/',
+    feedTableName: 'hanachan-dev-feed',
+  },
 };
 
 function setup(config: AppConfig) {

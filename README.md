@@ -55,6 +55,7 @@ scripts/docker-smoke.sh
 | `LOG_LEVEL`                | 任意             | `info` | `debug` / `info` / `warn` / `error`                             |
 | `AWS_REGION`               | `aws` のとき必須 | なし   | Lambda が自動で設定する                                         |
 | `SECRETS_PARAMETER_PREFIX` | `aws` のとき必須 | なし   | SSM パラメータのプレフィックス(例: `/hanachan/dev/`)            |
+| `FEED_TABLE_NAME`          | `aws` のとき必須 | なし   | 取得結果を保存する DynamoDB テーブル名                          |
 | `SECRET_<NAME>`            | 任意             | なし   | ローカルの秘密情報。名前 `api-key` は `SECRET_API_KEY` から読む |
 
 不足や不正な値があると、起動時に全件を標準エラーへ出力して終了コード 1 で終了する。`APP_STAGE=prod` と `CONNECTION_MODE=local` の組み合わせは禁止。

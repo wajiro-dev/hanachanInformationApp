@@ -62,9 +62,11 @@ export function loadConfig(env: Env): Result<AppConfig, readonly ConfigError[]> 
   if (connectionMode === 'aws') {
     const region = read('AWS_REGION');
     const secretsPrefix = read('SECRETS_PARAMETER_PREFIX');
+    const feedTableName = read('FEED_TABLE_NAME');
     for (const [name, value] of [
       ['AWS_REGION', region],
       ['SECRETS_PARAMETER_PREFIX', secretsPrefix],
+      ['FEED_TABLE_NAME', feedTableName],
     ] as const) {
       if (value === undefined)
         errors.push({
@@ -73,7 +75,8 @@ export function loadConfig(env: Env): Result<AppConfig, readonly ConfigError[]> 
           message: `${name} is required when CONNECTION_MODE is aws`,
         });
     }
-    if (region !== undefined && secretsPrefix !== undefined) aws = { region, secretsPrefix };
+    if (region !== undefined && secretsPrefix !== undefined && feedTableName !== undefined)
+      aws = { region, secretsPrefix, feedTableName };
   }
 
   if (stage === 'prod' && connectionMode === 'local') {

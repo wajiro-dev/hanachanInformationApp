@@ -11,6 +11,7 @@ export type LogLevel = z.infer<typeof logLevelSchema>;
 export interface AwsSettings {
   readonly region: string;
   readonly secretsPrefix: string;
+  readonly feedTableName: string;
 }
 
 export interface AppConfig {
