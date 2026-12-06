@@ -130,7 +130,7 @@
   - _Requirements: 3.2, 3.3, 7.4, 8.3, 8.4, 8.8_
 
 - [ ] 6. インフラ
-- [ ] 6.1 (P) 取得結果テーブル・収集 Lambda・定期起動のスタックを作る
+- [x] 6.1 (P) 取得結果テーブル・収集 Lambda・定期起動のスタックを作る
   - TTL 属性付きのオンデマンドテーブル、収集 Lambda(Node.js 24、256MB、60秒、ログ保持1か月)、`rate(N hours)` のルールを定義し、N は6〜24の整数として合成時に検証する
   - 収集 Lambda にはテーブルの読み書きと `feed/*` パラメーターの取得だけを許可し、ステージ設定と CDK アプリにスタックを追加する
   - テンプレートのテストで、TTL 属性、`rate` の範囲検証(5 はエラー)、IAM の範囲が確認できる
@@ -182,3 +182,4 @@
 - 4.2: 収集 Lambda は `app/dist/feed/collector/handler.js` の `handler`(エントリー `app/src/feed/collector/handler.ts`)。環境変数は `FEED_TABLE_NAME`/`SECRETS_PARAMETER_PREFIX`/`FEED_INTERVAL_HOURS`(6〜24)/`AWS_REGION`。logger の stage が `prod` 固定なので、6.1 で `STAGE` 環境変数を渡すか許容するか判断する
 - 5.2: `renderTopPage(user, mainContent)` の `mainContent` は未エスケープの信頼済み HTML。非公式表示は `<main>` の外に常に出る。`<title>` は `SITE_NAME` 固定(5.3 で必要なら任意引数を追加)
 - 5.3: `renderFeedPage({ user, source, view, renderItems })`(`app/src/feed/views/feed-layout.ts`)。`renderItems` は items 状態でのみ呼ばれ、描画可能な項目だけを受け取る。`renderItemLink(item)`/`isRenderableItem` を共有。5.4 で SCHEDULE 当月分注記(8.8)を全状態で出すため、`notice?: string`(固定の信頼済み HTML)を全状態で出力するスロットを追加すること
+- 6.1: `FeedStack`(`infra/lib/feed-stack.ts`)は `table` を公開し、Foundation に依存しない。テーブル名は `resourceName(stage,"feed")`。CDK スタック ID は `Feed`。`feedIntervalHours` の既定は 6。収集 Lambda は DynamoDB `grantReadWriteData` + `feed/*` の `ssm:GetParameter` のみ

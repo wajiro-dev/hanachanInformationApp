@@ -22,6 +22,10 @@ export function authStackName(stage: Stage): string {
   return `HanachanAuth-${stage}`;
 }
 
+export function feedStackName(stage: Stage): string {
+  return `HanachanFeed-${stage}`;
+}
+
 export function resourceName(stage: Stage, name: string): string {
   return `${PROJECT}-${stage}-${name}`;
 }
