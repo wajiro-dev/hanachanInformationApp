@@ -89,7 +89,7 @@
   - _Depends: 2.1, 3.1, 3.3, 3.4, 3.5, 3.6_
   - _Requirements: 2.9, 4.1, 4.2, 4.3, 5.2, 5.3, 6.1, 6.4, 6.5_
 
-- [ ] 4.2 運営者設定の読み取りと収集 Lambda のエントリーポイントを作る
+- [x] 4.2 運営者設定の読み取りと収集 Lambda のエントリーポイントを作る
   - SSM から自動取得の有効・無効(`true` のときだけ有効、未設定・エラーは無効)と連絡先をキャッシュなしで読む
   - 環境変数を検証し、AWS の依存を組み立てて収集の手順を呼ぶ。検証失敗はエラー終了する
   - SSM のモックで有効・無効・エラーの各ケースが期待どおり判定され、必須の環境変数が欠けるとエラーになる
@@ -179,3 +179,4 @@
 - 3.1: 密着した2つ目の「※」(`※A ※大場花菜`)は false(取りこぼし側に倒れる)
 - 4.1: `runCollection(deps)` の deps は `now`/`writer`/`createFetcher(contact)`/`readAutoFetchMode`/`readContact`/`adapters`/`logger`。`readContact` の例外は伝播する。4.2 の `flags.readContact` は SSM エラー時に `undefined` を返し、連絡先なし(=無効扱い)にすること
 - 4.1: `robots_blocked` でも `lastAttemptAt` を更新し、最小間隔の保護で robots.txt への再アクセスを抑える
+- 4.2: 収集 Lambda は `app/dist/feed/collector/handler.js` の `handler`(エントリー `app/src/feed/collector/handler.ts`)。環境変数は `FEED_TABLE_NAME`/`SECRETS_PARAMETER_PREFIX`/`FEED_INTERVAL_HOURS`(6〜24)/`AWS_REGION`。logger の stage が `prod` 固定なので、6.1 で `STAGE` 環境変数を渡すか許容するか判断する
