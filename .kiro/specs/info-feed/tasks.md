@@ -72,7 +72,7 @@
   - _Depends: 1.2_
   - _Requirements: 6.5_
 
-- [ ] 3.6 (P) 礼儀正しい取得処理を作る
+- [x] 3.6 (P) 礼儀正しい取得処理を作る
   - 連絡先入りの User-Agent、10秒タイムアウト、2MB 上限、同一ホスト内のみ最大2回のリダイレクトを実装し、リトライはしない
   - robots.txt を実行ごとに1回取得して判定する(404 は許可、ネットワーク失敗と 5xx は不許可)。取得先は定義済みの2 URL に限る
   - フェイクの fetch で、User-Agent に連絡先が含まれる、他ホストへのリダイレクト拒否、サイズ超過、robots.txt の 404 と 5xx の扱いが確認できる
@@ -169,3 +169,11 @@
   - 全テストがパスし、上記の画面確認結果が記録できる
   - _Depends: 7.1, 7.2, 8.1_
   - _Requirements: 1.1, 1.4, 1.5, 1.6, 7.1, 7.2, 8.1_
+
+## Implementation Notes
+
+- 3.6: `fetchPage` は許可した2 URL 以外で例外を投げる。`run-collection` は固定の `SOURCE_URLS` のみを渡すこと。リダイレクト上限超過と Location 欠落は `redirect_off_host` として返る
+- 3.5: `nextAttemptAt(now, consecutiveFailures, baseIntervalMs)` は「今回の失敗を加算後の失敗回数」を渡す。基準間隔には `MIN_ATTEMPT_GAP_MS` を使う想定
+- 3.2: `buildItem(kind, raw)` が共通検証。アダプタは日付要素だけを渡し、本文を hint に漏らさない
+- 2.1/2.2: 収集 Lambda は `createDynamoFeedStore(client, table).writer` を使う(`reader.ts` の `feedStoreDefinition` は Web 用の reader のみ)
+- 3.1: 密着した2つ目の「※」(`※A ※大場花菜`)は false(取りこぼし側に倒れる)
