@@ -29,8 +29,17 @@ describe('function, logs and permissions', () => {
           SECRETS_PARAMETER_PREFIX: '/hanachan/dev/',
           PORT: '8080',
           AWS_LWA_READINESS_CHECK_PATH: '/healthz',
+          FEED_TABLE_NAME: 'hanachan-dev-feed',
         },
       },
+    });
+  });
+
+  it('exposes the execution role and sets the feed table name for each stage', () => {
+    const stack = new FoundationStack(new App(), 'Test', { stage: 'prod', stackName: 'x' });
+    expect(stack.executionRole.roleArn).toBeDefined();
+    synth('prod').hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ FEED_TABLE_NAME: 'hanachan-prod-feed' }) },
     });
   });
 

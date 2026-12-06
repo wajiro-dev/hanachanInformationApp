@@ -139,7 +139,7 @@
   - _Requirements: 4.2, 4.5, 5.1_
 
 - [ ] 7. 統合
-- [ ] 7.1 基盤スタックの変更と Web の読み取り権限を結ぶ
+- [x] 7.1 基盤スタックの変更と Web の読み取り権限を結ぶ
   - 基盤の Lambda に `FEED_TABLE_NAME` を設定し、実行ロールを公開して、フィードのテーブルの読み取りのみを付与する(書き込みは付けない)
   - 基盤・フィードのテンプレートのテストで、Web ロールが読み取りのみであること、環境変数が設定されることが確認できる
   - _Boundary: FoundationStack, FeedStack(統合)_
@@ -183,3 +183,4 @@
 - 5.2: `renderTopPage(user, mainContent)` の `mainContent` は未エスケープの信頼済み HTML。非公式表示は `<main>` の外に常に出る。`<title>` は `SITE_NAME` 固定(5.3 で必要なら任意引数を追加)
 - 5.3: `renderFeedPage({ user, source, view, renderItems })`(`app/src/feed/views/feed-layout.ts`)。`renderItems` は items 状態でのみ呼ばれ、描画可能な項目だけを受け取る。`renderItemLink(item)`/`isRenderableItem` を共有。5.4 で SCHEDULE 当月分注記(8.8)を全状態で出すため、`notice?: string`(固定の信頼済み HTML)を全状態で出力するスロットを追加すること
 - 6.1: `FeedStack`(`infra/lib/feed-stack.ts`)は `table` を公開し、Foundation に依存しない。テーブル名は `resourceName(stage,"feed")`。CDK スタック ID は `Feed`。`feedIntervalHours` の既定は 6。収集 Lambda は DynamoDB `grantReadWriteData` + `feed/*` の `ssm:GetParameter` のみ
+- 7.1: Feed は `webRole`(Foundation の実行ロール)を props で受け取り `fromRoleArn` で読み取り権限を付与する。Foundation は Feed に依存せず、ロール ARN の Export が増えるためデプロイは Foundation が先(`cdk deploy --all` は依存順に処理)

@@ -28,5 +28,6 @@ new AuthStack(app, 'Auth', {
 new FeedStack(app, 'Feed', {
   stage,
   stackName: feedStackName(stage),
+  webRole: foundation.executionRole,
   feedIntervalHours: parseFeedIntervalHours(app.node.tryGetContext('feedIntervalHours')),
 });

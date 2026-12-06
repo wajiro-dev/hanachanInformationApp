@@ -18,6 +18,8 @@ export interface FoundationStackProps extends StackProps {
 
 export class FoundationStack extends Stack {
   readonly distribution: cloudfront.Distribution;
+  /** Web アプリ(Lambda)の実行ロール。他スタックが読み取り権限を付与するために公開する。 */
+  readonly executionRole: iam.Role;
 
   constructor(scope: Construct, id: string, props: FoundationStackProps) {
     super(scope, id, { terminationProtection: props.stage === 'prod', ...props });
@@ -34,6 +36,7 @@ export class FoundationStack extends Stack {
     const role = new iam.Role(this, 'ExecutionRole', {
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
     });
+    this.executionRole = role;
     logGroup.grantWrite(role);
     role.addToPolicy(
       new iam.PolicyStatement({
@@ -57,6 +60,8 @@ export class FoundationStack extends Stack {
         APP_STAGE: stage,
         CONNECTION_MODE: 'aws',
         SECRETS_PARAMETER_PREFIX: prefix,
+        // フィードのテーブル名は規約から導出する(FeedStack への依存を作らない)
+        FEED_TABLE_NAME: resourceName(stage, 'feed'),
         PORT: '8080',
         AWS_LWA_READINESS_CHECK_PATH: '/healthz',
       },

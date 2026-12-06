@@ -2,17 +2,23 @@ import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
 import { FeedStack, parseFeedIntervalHours } from '../lib/feed-stack.js';
-import { feedStackName, type Stage } from '../lib/stage.js';
+import { FoundationStack } from '../lib/foundation-stack.js';
+import { feedStackName, stackName, type Stage } from '../lib/stage.js';
+
+function build(stage: Stage, feedIntervalHours?: number) {
+  const app = new App();
+  const foundation = new FoundationStack(app, 'Foundation', { stage, stackName: stackName(stage) });
+  const feed = new FeedStack(app, 'Test', {
+    stage,
+    stackName: feedStackName(stage),
+    webRole: foundation.executionRole,
+    ...(feedIntervalHours === undefined ? {} : { feedIntervalHours }),
+  });
+  return { foundation, feed };
+}
 
 function synth(stage: Stage, feedIntervalHours?: number): Template {
-  const app = new App();
-  return Template.fromStack(
-    new FeedStack(app, 'Test', {
-      stage,
-      stackName: feedStackName(stage),
-      ...(feedIntervalHours === undefined ? {} : { feedIntervalHours }),
-    }),
-  );
+  return Template.fromStack(build(stage, feedIntervalHours).feed);
 }
 
 const dev = synth('dev');
@@ -163,7 +169,62 @@ describe('stack naming', () => {
   });
 
   it('exposes the table for other stacks', () => {
-    const stack = new FeedStack(new App(), 'Test', { stage: 'dev', stackName: 'x' });
-    expect(stack.table.tableName).toBeDefined();
+    expect(build('dev').feed.table.tableName).toBeDefined();
+  });
+});
+
+describe('web role read-only access to the feed table', () => {
+  const READ = new Set([
+    'dynamodb:BatchGetItem',
+    'dynamodb:ConditionCheckItem',
+    'dynamodb:DescribeTable',
+    'dynamodb:GetItem',
+    'dynamodb:GetRecords',
+    'dynamodb:GetShardIterator',
+    'dynamodb:Query',
+    'dynamodb:Scan',
+  ]);
+  const WRITE = [
+    'dynamodb:PutItem',
+    'dynamodb:UpdateItem',
+    'dynamodb:DeleteItem',
+    'dynamodb:BatchWriteItem',
+  ];
+
+  type Policy = {
+    Properties: { Roles?: unknown[]; PolicyDocument: { Statement: Statement[] } };
+  };
+  const policies = Object.values(dev.findResources('AWS::IAM::Policy')) as Policy[];
+  const webPolicies = policies.filter((p) =>
+    JSON.stringify(p.Properties.Roles ?? []).includes('Fn::ImportValue'),
+  );
+
+  it('attaches a policy for the foundation role to the feed stack', () => {
+    expect(webPolicies).toHaveLength(1);
+  });
+
+  it('allows only read actions on the feed table', () => {
+    const actions = webPolicies[0]!.Properties.PolicyDocument.Statement.flatMap((s) =>
+      asArray(s.Action),
+    );
+    expect(actions.length).toBeGreaterThan(0);
+    expect(actions).toEqual(expect.arrayContaining(['dynamodb:GetItem', 'dynamodb:Query']));
+    for (const a of actions) expect(READ.has(a)).toBe(true);
+    for (const w of WRITE) expect(actions).not.toContain(w);
+  });
+
+  it('scopes the resources to the feed table and its indexes', () => {
+    for (const s of webPolicies[0]!.Properties.PolicyDocument.Statement) {
+      expect(s.Effect).toBe('Allow');
+      expect(JSON.stringify(s.Resource)).not.toBe('"*"');
+    }
+  });
+
+  it('keeps the dependency one way: feed depends on foundation, not the reverse', () => {
+    const { foundation, feed } = build('dev');
+    Template.fromStack(feed);
+    expect(feed.dependencies).toContain(foundation);
+    expect(foundation.dependencies).not.toContain(feed);
+    expect(() => Template.fromStack(foundation)).not.toThrow();
   });
 });

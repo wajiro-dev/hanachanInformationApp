@@ -38,6 +38,8 @@ export function parseFeedIntervalHours(value: unknown): number {
 export interface FeedStackProps extends StackProps {
   readonly stage: Stage;
   readonly feedIntervalHours?: number;
+  /** Web アプリの実行ロール(基盤スタック)。フィードのテーブルの読み取りのみを付与する。 */
+  readonly webRole: iam.IRole;
 }
 
 export class FeedStack extends Stack {
@@ -57,6 +59,12 @@ export class FeedStack extends Stack {
       timeToLiveAttribute: 'expiresAt',
       removalPolicy: removalPolicy(stage),
     });
+
+    // 基盤ロールを ARN で取り込み、ポリシーを Feed スタック側に置く(依存は Feed -> Foundation のみ)
+    const webRole = iam.Role.fromRoleArn(this, 'WebRole', props.webRole.roleArn, {
+      mutable: true,
+    });
+    this.table.grantReadData(webRole);
 
     const functionName = resourceName(stage, 'feed-collector');
     this.collector = new nodejs.NodejsFunction(this, 'Collector', {
