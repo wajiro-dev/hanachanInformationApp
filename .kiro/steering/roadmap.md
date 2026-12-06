@@ -14,10 +14,10 @@
 
 ## Constraints
 - 言語はTypeScript(Node.js)。AWSで公開し、コンテナで動作すること。
-- SNSの規約を遵守する。Xは公式埋め込みのみ。自動取得は許可が確認できた情報源(公式ブログRSS等)に限る。
+- SNSの規約を遵守する。SNSからの自動取得はしない。自動取得は許可が確認できた情報源(公式ブログRSS等)に限る。
 - SESは本番アクセス申請が必要。GoogleログインにはOAuth設定とプライバシーポリシーが必要。
 - 独自ドメインはRoute 53で公開直前に導入する(後回し)。それまではCloudFrontの標準URL(HTTPS)を使う。独自ドメイン導入時はACM証明書(CloudFront用はus-east-1)、SESの送信元ドメイン認証、Googleログインのリダイレクト先を見直す。
-- 公式サイト(equal-love.jp)にはRSSがなく、公式ブログ(Ameba)は更新が止まっている可能性がある(要確認、spec段階で調査)。
+- 公式サイト(equal-love.jp)にはRSSがない。公式ブログ(Ameba)は2022年11月から更新が止まっている(確認済み)。新着の取得元は公式サイトのNEWS/SCHEDULE(タイトル・日付・カテゴリ・リンクのみ。大場花菜さんと＝LOVE全体に絞る)。利用規約は確認できず許可も得ていないため、自動取得は運営者の個人利用の範囲に限る条件付き機能とし、公開・共有する場合は許可の取得か無効化が必要(info-feed の要件で定義)。
 
 - AIチャットはBedrock利用。モデル有効化とリージョン提供状況、利用規約の確認、実在人物に関する誤情報・誹謗中傷の防止(Guardrails等)、レート制限とコスト上限が必要。会話履歴は保存しない。
 
@@ -28,6 +28,6 @@
 ## Specs (dependency order)
 - [x] platform-foundation -- TypeScriptコンテナアプリの土台、ローカルDocker、CDKによるAWSデプロイ、CloudFront+HTTPS。Dependencies: none
 - [ ] auth-cognito -- Cognitoログイン/ログアウト、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
-- [ ] info-feed -- 大場花菜さんの情報一覧(プロフィール、X公式埋め込み、公式リンク、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
+- [ ] info-feed -- 大場花菜さんの情報一覧(公式サイト新着の取得と絞り込み、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
 - [ ] new-post-notification -- 新着検知、SESメール通知、通知ON/OFF設定、配信停止。Dependencies: auth-cognito, info-feed
 - [ ] ai-chatbot -- Bedrockを使ったAIチャット(認証済みユーザー限定、info-feedの情報を根拠に回答、履歴保存なし)。Dependencies: platform-foundation, auth-cognito, info-feed
