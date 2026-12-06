@@ -64,6 +64,8 @@ scripts/docker-smoke.sh
 
 構成図: [`docs/architecture/platform-foundation.drawio`](docs/architecture/platform-foundation.drawio)(draw.io で開ける)
 
+新着情報(info-feed)の運用手順(有効化・無効化、取得間隔、ログ): [`docs/feed/operations.md`](docs/feed/operations.md)。自動取得は既定で無効
+
 ```
 ブラウザ ── CloudFront(HTTPS、OAC) ── Lambda 関数 URL(AWS_IAM) ── Lambda(コンテナ + Lambda Web Adapter)
                                                                     └─ SSM Parameter Store(秘密情報)
