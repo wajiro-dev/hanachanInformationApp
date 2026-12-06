@@ -186,3 +186,4 @@
 - 7.1: Feed は `webRole`(Foundation の実行ロール)を props で受け取り `fromRoleArn` で読み取り権限を付与する。Foundation は Feed に依存せず、ロール ARN の Export が増えるためデプロイは Foundation が先(`cdk deploy --all` は依存順に処理)
 - 7.2: `/` は feed モジュールが 302 `/news` を返す(基盤は `/healthz` のみ)。ローカルのメモリストアは記録なしでも各情報源を ok(取得日時=読み取り時刻)で返し、例示項目が即表示される
 - 8.2: 確認結果(2026-12-06): typecheck/lint/test(app 467、infra 76)/build が通過。`docker compose up --build` で未ログインの `/` は 302 `/login`、ローカル Google ログイン後に `/news` へ遷移し、例示項目・非公式表示・出典・最終取得日時(JST)が表示。SCHEDULE は当月分のみの注記と今日の例示予定を表示。幅 375px の iframe で `/news` と `/schedule` の scrollWidth=clientWidth=375(横スクロールなし)
+- 最終検証: GO(警告のみ)。任意対応: (1) target-filter で閉じ括弧付きの「※＝LOVE）」は取りこぼす(安全側、`excluded` ログで監視)、(2) 収集 Lambda のログの stage は `prod` 固定を許容、(3) 基盤ロールの SSM 読み取りが `${prefix}*` と広い(platform-foundation 側で最小化を検討)
