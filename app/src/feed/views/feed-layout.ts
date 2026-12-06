@@ -21,6 +21,8 @@ export interface FeedPageInput {
   readonly user: CurrentUser | undefined;
   readonly source: SourceKind;
   readonly view: FeedViewModel;
+  /** 全状態で本文の前に出す固定の信頼済み HTML(例: SCHEDULE の当月分注記)。 */
+  readonly notice?: string;
   /** 一覧部分のマークアップ。受け取る項目は描画可能(公式 URL 検証済み)なものだけ。 */
   readonly renderItems: (items: readonly FeedItem[]) => string;
 }
@@ -82,6 +84,6 @@ function renderBody({ source, view, renderItems }: FeedPageInput): string {
 /** NEWS / SCHEDULE 共通のレイアウトでページ全体(HTML 文書)を描画する。 */
 export function renderFeedPage(input: FeedPageInput): string {
   const label = SCREEN_LABELS[input.source];
-  const main = `${renderNav(input.source)}\n<h1>${label}</h1>\n${renderBody(input)}`;
+  const main = `${renderNav(input.source)}\n<h1>${label}</h1>\n${input.notice ?? ''}${renderBody(input)}`;
   return renderTopPage(input.user, main, { title: label, headExtra: STYLE });
 }
