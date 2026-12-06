@@ -29,6 +29,19 @@ function neverState(source: SourceKind): SourceState {
   };
 }
 
+/** ローカル確認用: 取得状態が未記録の間は、読み取り時刻に取得成功した状態として見せる。 */
+function exampleState(source: SourceKind, now: Date): SourceState {
+  const at = now.toISOString();
+  return {
+    source,
+    status: 'ok',
+    lastAttemptAt: at,
+    lastSuccessAt: at,
+    consecutiveFailures: 0,
+    nextAttemptAt: undefined,
+  };
+}
+
 /** ローカル確認用の架空の例示項目。実在の情報ではない。 */
 function exampleItems(now: Date): readonly FeedItem[] {
   const at = now.toISOString();
@@ -72,7 +85,7 @@ export function createMemoryFeedStore(): FeedReader & FeedWriter {
       return Promise.resolve({
         mode,
         items: [...examples, ...stored],
-        sources: currentSources(),
+        sources: SOURCES.map((source) => sources.get(source) ?? exampleState(source, now)),
       });
     },
     readSources: () => Promise.resolve(currentSources()),

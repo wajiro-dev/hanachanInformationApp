@@ -27,15 +27,9 @@ function setup(modules: readonly FeatureModule[] = []) {
 }
 
 describe('foundation routes', () => {
-  it('GET / returns the top page with the unofficial notice', async () => {
+  it('does not serve / by itself (the feed module owns it)', async () => {
     const { app } = setup();
-    const res = await app.request('/');
-    expect(res.status).toBe(200);
-    expect(res.headers.get('content-type')).toContain('text/html');
-    const body = await res.text();
-    expect(body).toContain('非公式');
-    expect(body).toContain('<h1>');
-    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect((await app.request('/')).status).toBe(404);
   });
 
   it('GET /healthz returns ok', async () => {

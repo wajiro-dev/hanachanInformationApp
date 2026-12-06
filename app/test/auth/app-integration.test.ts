@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createAuth, getCurrentUser } from '../../src/auth/index.js';
+import { createFeedModule } from '../../src/feed/index.js';
 import { LOCAL_CODE } from '../../src/auth/local-provider.js';
 import { authProviderDefinition } from '../../src/auth/provider.js';
 import type { AppConfig } from '../../src/config/schema.js';
@@ -17,7 +18,7 @@ const config: AppConfig = {
 };
 
 const feed: FeatureModule = {
-  name: 'feed',
+  name: 'downstream',
   register(app) {
     app.get('/feed', (c) => c.json({ viewer: getCurrentUser(c) }));
     app.post('/feed/items', (c) => c.json({ created: true }));
@@ -33,7 +34,7 @@ function setup() {
     logger,
     services,
     gate: auth.gate,
-    modules: [auth.module, feed],
+    modules: [auth.module, createFeedModule({ logger }), feed],
   });
   const provider = services.resolve(authProviderDefinition);
   return { app, provider };
@@ -89,7 +90,7 @@ describe('with a session', () => {
   it('passes the top page and downstream routes and exposes the user', async () => {
     const { app, provider } = setup();
     const cookie = await session(provider);
-    expect((await app.request('/', { headers: { cookie } })).status).toBe(200);
+    expect((await app.request('/news', { headers: { cookie } })).status).toBe(200);
     const res = await app.request('/feed', { headers: { cookie } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { viewer: { id: string; email: string } };
@@ -111,10 +112,16 @@ describe('with a session', () => {
     );
     const services = createServiceRegistry({ config, logger });
     const auth = createAuth({ config, logger, services });
-    const app = createApp({ config, logger, services, gate: auth.gate, modules: [auth.module] });
+    const app = createApp({
+      config,
+      logger,
+      services,
+      gate: auth.gate,
+      modules: [auth.module, createFeedModule({ logger })],
+    });
     const provider = services.resolve(authProviderDefinition);
     const cookie = await session(provider);
-    await app.request('/', { headers: { cookie } });
+    await app.request('/news', { headers: { cookie } });
     expect(lines.join('\n')).not.toContain(cookie.split('; ')[0]?.split('=')[1] ?? 'unreachable');
   });
 });
@@ -141,7 +148,7 @@ describe('account bar and logout', () => {
   it('shows the account bar on the top page and logs out end to end', async () => {
     const { app, provider } = setup();
     const cookie = await session(provider);
-    const top = await app.request('/', { headers: { cookie } });
+    const top = await app.request('/news', { headers: { cookie } });
     const page = await top.text();
     expect(page).toContain('fan@example.com');
     expect(page).toContain('data-auth-logout');

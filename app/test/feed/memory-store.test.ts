@@ -17,6 +17,14 @@ describe('createMemoryFeedStore', () => {
     expect(schedule.some((i) => i.date === todayJst(NOW))).toBe(true);
     expect(snapshot.items.every((i) => i.title.includes('架空'))).toBe(true);
     expect(snapshot.sources.map((s) => s.source).sort()).toEqual(['news', 'schedule']);
+    for (const state of snapshot.sources) {
+      expect(state).toMatchObject({
+        status: 'ok',
+        lastSuccessAt: NOW.toISOString(),
+        lastAttemptAt: NOW.toISOString(),
+        consecutiveFailures: 0,
+      });
+    }
   });
 
   it('同じリンクを2回保存しても1件で、firstSeenAt は初回のまま', async () => {
@@ -70,6 +78,10 @@ describe('createMemoryFeedStore', () => {
     expect((await store.readSnapshot(NOW)).mode).toBe('disabled');
     const sources = await store.readSources();
     expect(sources.find((s) => s.source === 'news')?.consecutiveFailures).toBe(2);
+    const news = (await store.readSnapshot(NOW)).sources.find((s) => s.source === 'news');
+    expect(news).toMatchObject({ status: 'failed', consecutiveFailures: 2 });
+    const schedule = (await store.readSnapshot(NOW)).sources.find((s) => s.source === 'schedule');
+    expect(schedule?.status).toBe('ok');
   });
 });
 

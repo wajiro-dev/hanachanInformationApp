@@ -146,7 +146,7 @@
   - _Depends: 1.3, 6.1_
   - _Requirements: 4.1, 4.5_
 
-- [ ] 7.2 画面のルートをアプリに結ぶ
+- [x] 7.2 画面のルートをアプリに結ぶ
   - `/` を NEWS 画面への転送に置き換え(基盤側の `/` は削除し `/healthz` のみ残す)、`/news` と `/schedule` を追加して、サーバーのモジュールに登録する。表示は読み取り契約のみに依存し、収集コードを読み込まない
   - 認証系を含む `/` を使う既存テストを新仕様に追従させる
   - 統合テストで、`/` が `/news` へ 302、両画面で一覧と相互リンクが表示される、読み取り例外でも 200 でエラー区画が表示される、`/healthz` が影響を受けない、未ログインでは認証ゲートが 302 を返す、が確認できる
@@ -184,3 +184,4 @@
 - 5.3: `renderFeedPage({ user, source, view, renderItems })`(`app/src/feed/views/feed-layout.ts`)。`renderItems` は items 状態でのみ呼ばれ、描画可能な項目だけを受け取る。`renderItemLink(item)`/`isRenderableItem` を共有。5.4 で SCHEDULE 当月分注記(8.8)を全状態で出すため、`notice?: string`(固定の信頼済み HTML)を全状態で出力するスロットを追加すること
 - 6.1: `FeedStack`(`infra/lib/feed-stack.ts`)は `table` を公開し、Foundation に依存しない。テーブル名は `resourceName(stage,"feed")`。CDK スタック ID は `Feed`。`feedIntervalHours` の既定は 6。収集 Lambda は DynamoDB `grantReadWriteData` + `feed/*` の `ssm:GetParameter` のみ
 - 7.1: Feed は `webRole`(Foundation の実行ロール)を props で受け取り `fromRoleArn` で読み取り権限を付与する。Foundation は Feed に依存せず、ロール ARN の Export が増えるためデプロイは Foundation が先(`cdk deploy --all` は依存順に処理)
+- 7.2: `/` は feed モジュールが 302 `/news` を返す(基盤は `/healthz` のみ)。ローカルのメモリストアは記録なしでも各情報源を ok(取得日時=読み取り時刻)で返し、例示項目が即表示される

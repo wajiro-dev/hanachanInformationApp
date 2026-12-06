@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createAuth } from '../../src/auth/index.js';
+import { createFeed } from '../../src/feed/index.js';
 import { LOCAL_CODE } from '../../src/auth/local-provider.js';
 import type { AppConfig } from '../../src/config/schema.js';
 import { createLogger } from '../../src/logging/logger.js';
@@ -23,7 +24,13 @@ function browser() {
   const logger = createLogger(config, { write: (s: string) => void lines.push(s) });
   const services = createServiceRegistry({ config, logger });
   const auth = createAuth({ config, logger, services });
-  const app = createApp({ config, logger, services, gate: auth.gate, modules: [auth.module] });
+  const app = createApp({
+    config,
+    logger,
+    services,
+    gate: auth.gate,
+    modules: [auth.module, createFeed({ logger }).module],
+  });
   const jar = new Map<string, string>();
 
   const cookieHeader = () => [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
@@ -74,7 +81,7 @@ describe('sign up, confirm and land signed in', () => {
     });
     expect(await confirm.json()).toEqual({ ok: true, next: '/' });
 
-    const top = await b.send('/');
+    const top = await b.send('/news');
     expect(top.status).toBe(200);
     expect(await top.text()).toContain(EMAIL);
 
@@ -95,7 +102,7 @@ describe('sign up, confirm and land signed in', () => {
     expect(await login.text()).toContain('確認が完了しました');
     const signedIn = await b.post('/auth/login', { email: EMAIL, password: PASSWORD });
     expect(await signedIn.json()).toEqual({ ok: true, next: '/' });
-    expect((await b.send('/')).status).toBe(200);
+    expect((await b.send('/news')).status).toBe(200);
   });
 
   it('shows a wrong code and lets the user retry with the same page state', async () => {
@@ -180,7 +187,7 @@ describe('Google login flow', () => {
     const callback = await b.send(start.headers.get('location') ?? '');
     expect(callback.status).toBe(302);
     expect(callback.headers.get('location')).toBe('/');
-    const top = await b.send('/');
+    const top = await b.send('/news');
     expect(await top.text()).toContain('local-google@example.com');
 
     const other = browser();
