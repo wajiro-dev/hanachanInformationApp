@@ -162,7 +162,7 @@
   - _Depends: 4.2, 6.1_
   - _Requirements: 5.1, 5.4, 5.5, 7.6_
 
-- [ ] 8.2 ローカルでのエンドツーエンド確認と全体回帰を行う
+- [x] 8.2 ローカルでのエンドツーエンド確認と全体回帰を行う
   - 全体のビルド・Lint・単体・統合テストを実行する
   - `docker compose up` でログイン後に `/` が NEWS 画面になり、例示データ、非公式表示、出典、取得日時が出ること、SCHEDULE 画面へ移動でき今日以降の予定が近い順に並ぶことを確認する
   - 幅 375px で両画面が横スクロールなしで読めることを確認する
@@ -185,3 +185,4 @@
 - 6.1: `FeedStack`(`infra/lib/feed-stack.ts`)は `table` を公開し、Foundation に依存しない。テーブル名は `resourceName(stage,"feed")`。CDK スタック ID は `Feed`。`feedIntervalHours` の既定は 6。収集 Lambda は DynamoDB `grantReadWriteData` + `feed/*` の `ssm:GetParameter` のみ
 - 7.1: Feed は `webRole`(Foundation の実行ロール)を props で受け取り `fromRoleArn` で読み取り権限を付与する。Foundation は Feed に依存せず、ロール ARN の Export が増えるためデプロイは Foundation が先(`cdk deploy --all` は依存順に処理)
 - 7.2: `/` は feed モジュールが 302 `/news` を返す(基盤は `/healthz` のみ)。ローカルのメモリストアは記録なしでも各情報源を ok(取得日時=読み取り時刻)で返し、例示項目が即表示される
+- 8.2: 確認結果(2026-12-06): typecheck/lint/test(app 467、infra 76)/build が通過。`docker compose up --build` で未ログインの `/` は 302 `/login`、ローカル Google ログイン後に `/news` へ遷移し、例示項目・非公式表示・出典・最終取得日時(JST)が表示。SCHEDULE は当月分のみの注記と今日の例示予定を表示。幅 375px の iframe で `/news` と `/schedule` の scrollWidth=clientWidth=375(横スクロールなし)
