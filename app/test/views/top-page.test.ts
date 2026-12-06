@@ -42,4 +42,11 @@ describe('renderTopPage', () => {
     expect(page).toContain('<b>raw</b> & <i>html</i>');
     expect(page).not.toContain('&lt;b&gt;raw');
   });
+
+  it('adds an escaped title and trusted head content only when options are given', () => {
+    const page = renderTopPage(undefined, '', { title: '<N>', headExtra: '<style>a{}</style>' });
+    expect(page).toContain('<title>&lt;N&gt; - 大場花菜 情報まとめ</title>');
+    expect(page).toContain('<style>a{}</style>');
+    expect(renderTopPage(undefined, '')).toContain('<title>大場花菜 情報まとめ</title>');
+  });
 });

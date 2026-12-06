@@ -112,7 +112,7 @@
   - _Boundary: 共通レイアウト_
   - _Requirements: 7.1_
 
-- [ ] 5.3 両画面共通のレイアウトを作る
+- [x] 5.3 両画面共通のレイアウトを作る
   - 非公式である旨、現在の画面を示す NEWS / SCHEDULE の相互リンク、出典、最終取得日時、失敗の注記を表示する
   - 状態ごとの区画(一覧、0件、未取得、無効、エラー)を作り、該当なし・未取得・エラーでは画面に対応する公式ページ、無効では公式の NEWS と SCHEDULE へのリンクを出す
   - 外部由来の文字列はエスケープし、リンクは検証済みの公式 URL のみ、外部リンクには `rel="noopener noreferrer"` を付ける。スマートフォン幅向けの viewport と1カラム CSS を含む
@@ -181,3 +181,4 @@
 - 4.1: `robots_blocked` でも `lastAttemptAt` を更新し、最小間隔の保護で robots.txt への再アクセスを抑える
 - 4.2: 収集 Lambda は `app/dist/feed/collector/handler.js` の `handler`(エントリー `app/src/feed/collector/handler.ts`)。環境変数は `FEED_TABLE_NAME`/`SECRETS_PARAMETER_PREFIX`/`FEED_INTERVAL_HOURS`(6〜24)/`AWS_REGION`。logger の stage が `prod` 固定なので、6.1 で `STAGE` 環境変数を渡すか許容するか判断する
 - 5.2: `renderTopPage(user, mainContent)` の `mainContent` は未エスケープの信頼済み HTML。非公式表示は `<main>` の外に常に出る。`<title>` は `SITE_NAME` 固定(5.3 で必要なら任意引数を追加)
+- 5.3: `renderFeedPage({ user, source, view, renderItems })`(`app/src/feed/views/feed-layout.ts`)。`renderItems` は items 状態でのみ呼ばれ、描画可能な項目だけを受け取る。`renderItemLink(item)`/`isRenderableItem` を共有。5.4 で SCHEDULE 当月分注記(8.8)を全状態で出すため、`notice?: string`(固定の信頼済み HTML)を全状態で出力するスロットを追加すること
