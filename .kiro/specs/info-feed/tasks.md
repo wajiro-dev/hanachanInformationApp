@@ -106,7 +106,7 @@
   - _Depends: 1.2, 2.1_
   - _Requirements: 1.3, 3.1, 3.4, 3.5, 3.6, 5.2, 6.2, 6.3, 8.1, 8.2, 8.5, 8.6, 8.7_
 
-- [ ] 5.2 (P) トップページのレイアウトを本文差し替え式に変更する
+- [x] 5.2 (P) トップページのレイアウトを本文差し替え式に変更する
   - 非公式表示とアカウントバーは維持し、本文を呼び出し側から受け取る形にして、既存のテストを追従させる
   - 既存のトップページ関連のテストが新しい形で通る
   - _Boundary: 共通レイアウト_
@@ -180,3 +180,4 @@
 - 4.1: `runCollection(deps)` の deps は `now`/`writer`/`createFetcher(contact)`/`readAutoFetchMode`/`readContact`/`adapters`/`logger`。`readContact` の例外は伝播する。4.2 の `flags.readContact` は SSM エラー時に `undefined` を返し、連絡先なし(=無効扱い)にすること
 - 4.1: `robots_blocked` でも `lastAttemptAt` を更新し、最小間隔の保護で robots.txt への再アクセスを抑える
 - 4.2: 収集 Lambda は `app/dist/feed/collector/handler.js` の `handler`(エントリー `app/src/feed/collector/handler.ts`)。環境変数は `FEED_TABLE_NAME`/`SECRETS_PARAMETER_PREFIX`/`FEED_INTERVAL_HOURS`(6〜24)/`AWS_REGION`。logger の stage が `prod` 固定なので、6.1 で `STAGE` 環境変数を渡すか許容するか判断する
+- 5.2: `renderTopPage(user, mainContent)` の `mainContent` は未エスケープの信頼済み HTML。非公式表示は `<main>` の外に常に出る。`<title>` は `SITE_NAME` 固定(5.3 で必要なら任意引数を追加)

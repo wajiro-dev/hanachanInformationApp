@@ -12,7 +12,14 @@ function renderAccountBar(user: CurrentUser): string {
 `;
 }
 
-export function renderTopPage(user: CurrentUser | undefined): string {
+/**
+ * 共通レイアウト(非公式表示・アカウントバー付き)でページ全体を描画する。
+ *
+ * `mainContent` は信頼済みの HTML 断片で、エスケープされずそのまま `<main>` に埋め込まれる。
+ * 外部由来の文字列を含める場合は、呼び出し側が `escapeHtml` でエスケープしてから渡すこと。
+ * 非公式表示は `mainContent` に関係なく常に出力される。
+ */
+export function renderTopPage(user: CurrentUser | undefined, mainContent: string): string {
   return `<!doctype html>
 <html lang="ja">
   <head>
@@ -21,9 +28,9 @@ export function renderTopPage(user: CurrentUser | undefined): string {
     <title>${SITE_NAME}</title>
   </head>
   <body>
-${user === undefined ? '' : renderAccountBar(user)}    <main>
-      <h1>${SITE_NAME}</h1>
-      <p>このサイトは =LOVE 大場花菜さんの非公式ファンサイトです。公式とは関係ありません。</p>
+${user === undefined ? '' : renderAccountBar(user)}    <p>このサイトは =LOVE 大場花菜さんの非公式ファンサイトです。公式とは関係ありません。</p>
+    <main>
+${mainContent}
     </main>
   </body>
 </html>
