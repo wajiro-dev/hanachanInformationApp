@@ -1,6 +1,6 @@
 # 現在の AWS 構成(dev / ap-northeast-1、1 stage あたり)
 
-draw.io 版: [`current-architecture.drawio`](current-architecture.drawio)。基盤のみの初期版は [`platform-foundation.drawio`](platform-foundation.drawio)。
+draw.io 版(AWS 公式アイコン付き): [`current-architecture.drawio`](current-architecture.drawio)。基盤のみの初期版は [`platform-foundation.drawio`](platform-foundation.drawio)。
 
 ```mermaid
 flowchart LR
