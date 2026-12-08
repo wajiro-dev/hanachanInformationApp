@@ -2,6 +2,12 @@
 
 draw.io 版(AWS 公式アイコン付き): [`current-architecture.drawio`](current-architecture.drawio)。基盤のみの初期版は [`platform-foundation.drawio`](platform-foundation.drawio)。
 
+![現在の AWS 構成図](current-architecture.png)
+
+(上の画像は draw.io 版から書き出したもの。構成を変えたら `.drawio` を更新して画像も書き出し直す)
+
+Mermaid 版:
+
 ```mermaid
 flowchart LR
   user["利用者(ブラウザ)"] -->|HTTPS| cf

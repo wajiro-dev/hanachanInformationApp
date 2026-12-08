@@ -63,7 +63,7 @@ scripts/docker-smoke.sh
 ## AWS 構成
 
 構成図: [`docs/architecture/platform-foundation.drawio`](docs/architecture/platform-foundation.drawio)(draw.io で開ける)
-現在の構成: [`docs/architecture/overview.md`](docs/architecture/overview.md)(Mermaid)、[`docs/architecture/current-architecture.drawio`](docs/architecture/current-architecture.drawio)
+現在の構成: [`docs/architecture/overview.md`](docs/architecture/overview.md)(画像と Mermaid)、[`current-architecture.png`](docs/architecture/current-architecture.png)、[`docs/architecture/current-architecture.drawio`](docs/architecture/current-architecture.drawio)
 
 新着情報(info-feed)の運用手順(有効化・無効化、取得間隔、ログ): [`docs/feed/operations.md`](docs/feed/operations.md)。自動取得は既定で無効
 
