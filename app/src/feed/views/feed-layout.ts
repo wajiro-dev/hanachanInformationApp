@@ -32,9 +32,9 @@ export function isRenderableItem(item: FeedItem): boolean {
   return isOfficialDetailUrl(item.url, item.source);
 }
 
-/** 外部リンク(公式ページ)。URL は呼び出し側で検証済みの固定値か項目 URL のみ。 */
+/** 外部リンク(公式ページ)。別タブで開く。URL は呼び出し側で検証済みの固定値か項目 URL のみ。 */
 function externalLink(url: string, text: string): string {
-  return `<a href="${escapeHtml(url)}" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
+  return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`;
 }
 
 /** 項目のタイトルを検証済み公式 URL へのリンクにする。描画不可なら undefined。 */

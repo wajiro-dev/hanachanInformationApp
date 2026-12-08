@@ -28,7 +28,7 @@ describe('renderSchedulePage', () => {
       },
     });
     expect(html).toContain(
-      '<a href="https://equal-love.jp/schedule/detail/1" rel="noopener noreferrer">ライブ</a>',
+      '<a href="https://equal-love.jp/schedule/detail/1" target="_blank" rel="noopener noreferrer">ライブ</a>',
     );
     expect(html).toContain('2025-01-10');
     expect(html).toContain('LIVE');

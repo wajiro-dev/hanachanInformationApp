@@ -55,7 +55,7 @@
 #### Acceptance Criteria
 1. When NEWS画面が表示された, the Info Feed shall 絞り込み後のNEWSを、日付の新しいものから順に表示する
 2. The Info Feed shall 各項目に、タイトル、日付、カテゴリ、公式サイト上の元ページへのリンクを表示する
-3. When ユーザーが新着項目を選択した, the Info Feed shall 公式サイト上の元ページを表示する
+3. When ユーザーが新着項目を選択した, the Info Feed shall 公式サイト上の元ページを、本アプリの画面を残したまま別のタブで表示する
 4. The Info Feed shall NEWS画面に、出典が公式サイトであることと、直近の取得日時を表示する
 5. The Info Feed shall 表示件数の上限を設け、上限を超える項目は古いものから表示しない
 6. While 絞り込み後のNEWSが0件である, the Info Feed shall 該当する新着がない旨と、公式サイトのNEWSへのリンクを表示する
@@ -110,7 +110,7 @@
 1. When SCHEDULE画面が表示された, the Info Feed shall 絞り込み後の予定のうち、今日(日本時間)以降の日付のものだけを、日付が今日に近いものから順に表示する
 2. The Info Feed shall 今日より前の日付の予定を表示しない
 3. The Info Feed shall 各項目に、タイトル、日付、カテゴリ、公式サイト上の元ページへのリンクを表示する
-4. When ユーザーが予定の項目を選択した, the Info Feed shall 公式サイト上の元ページを表示する
+4. When ユーザーが予定の項目を選択した, the Info Feed shall 公式サイト上の元ページを、本アプリの画面を残したまま別のタブで表示する
 5. The Info Feed shall SCHEDULE画面に、出典が公式サイトであることと、直近の取得日時を表示する
 6. The Info Feed shall 表示件数の上限を設け、上限を超える項目は日付が今日から遠いものから表示しない
 7. While 今日以降の予定が0件である, the Info Feed shall 該当する予定がない旨と、公式サイトのSCHEDULEへのリンクを表示する

@@ -209,7 +209,7 @@ stateDiagram-v2
 | 2.9 | 読み取れない項目は表示せず記録 | SourceAdapter 共通検証、run-collection | `feed.item.unreadable` ログ | 収集の手順 |
 | 3.1 | NEWS を日付の新しい順 | FeedService | `buildViewModel(snapshot, "news", now)` | 表示の状態 |
 | 3.2 | タイトル・日付・カテゴリ・リンクを表示 | NewsPage | `FeedViewModel` | — |
-| 3.3 | 選択で公式の元ページを表示 | NewsPage、SchedulePage(`href` は検証済みの公式 URL、`rel=noopener noreferrer`) | `isOfficialDetailUrl` | — |
+| 3.3 | 選択で公式の元ページを別タブで表示 | NewsPage、SchedulePage(`href` は検証済みの公式 URL、`target="_blank"`、`rel=noopener noreferrer`) | `isOfficialDetailUrl` | — |
 | 3.4 | 出典と直近の取得日時を表示(NEWS) | FeedService、FeedLayout | `lastFetchedAt` | — |
 | 3.5 | 表示件数の上限(NEWS) | FeedService、`policy.ts`(`MAX_DISPLAY_ITEMS`) | `buildViewModel` | — |
 | 3.6 | NEWS 0件の表示と NEWS へのリンク | FeedLayout(Empty) | `FeedViewModel.kind = empty` | 表示の状態 |
@@ -239,7 +239,7 @@ stateDiagram-v2
 | 8.1 | 今日以降の予定を今日に近い順に表示 | FeedService(今日以降で絞り、日付の昇順)、`jst.ts` | `buildViewModel(snapshot, "schedule", now)`、`todayJst` | 表示の状態 |
 | 8.2 | 過去の予定を表示しない | FeedService(`date >= 今日` のみ) | `buildViewModel` | 表示の状態 |
 | 8.3 | タイトル・日付・カテゴリ・リンクを表示 | SchedulePage | `FeedViewModel` | — |
-| 8.4 | 選択で公式の元ページを表示 | SchedulePage | `isOfficialDetailUrl` | — |
+| 8.4 | 選択で公式の元ページを別タブで表示 | SchedulePage | `isOfficialDetailUrl` | — |
 | 8.5 | 出典と直近の取得日時を表示(SCHEDULE) | FeedService、FeedLayout | `lastFetchedAt` | — |
 | 8.6 | 表示件数の上限(今日から遠いものから省く) | FeedService、`policy.ts`(`MAX_DISPLAY_ITEMS`) | `buildViewModel` | — |
 | 8.7 | 予定0件の表示と SCHEDULE へのリンク | FeedLayout(Empty) | `FeedViewModel.kind = empty` | 表示の状態 |
@@ -489,7 +489,7 @@ export function todayJst(now: Date): string;   // jst.ts: 'YYYY-MM-DD'(Asia/Toky
 - 共通(`views/feed-layout.ts`): 非公式サイトである旨、画面間のナビゲーション(NEWS / SCHEDULE。現在の画面を示す)、出典(公式サイト)、`items` と `empty` では最終取得日時、`lastFetchFailed` なら「最新の取得に失敗しています」の注記
 - 状態ごとの区画: `items` は一覧(タイトル、日付、カテゴリ、リンク)。`empty` は該当なしの旨と、その画面に対応する公式ページ(NEWS 画面は NEWS、SCHEDULE 画面は SCHEDULE)へのリンク。`no_data` は未取得の旨と同じリンク。`disabled` は公式の NEWS と SCHEDULE へのリンク。`error` は表示できない旨と同じリンク
 - SCHEDULE 画面は、状態にかかわらず「表示している予定は公式サイトの当月分のみです。翌月以降の予定は含みません」の注記を表示する
-- `href` は `isOfficialDetailUrl`(`policy.ts`)で検証し、通らない項目は描画しない。テキストは `escapeHtml`、外部リンクは `rel="noopener noreferrer"`
+- `href` は `isOfficialDetailUrl`(`policy.ts`)で検証し、通らない項目は描画しない。テキストは `escapeHtml`、外部リンク(項目、出典、公式ページへの案内を含む公式サイトへのすべてのリンク)は `target="_blank"` と `rel="noopener noreferrer"` を付けて別タブで開く(共通の `externalLink` を通す)
 - 日時は `Asia/Tokyo` の表記で描画する。`<meta name="viewport">` と、1カラムの CSS(`<style>` を `<head>` に1つ。外部読み込みなし)でスマートフォン幅に対応する
 
 ### Infra

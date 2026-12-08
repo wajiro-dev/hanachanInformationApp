@@ -36,7 +36,10 @@ describe('renderFeedPage', () => {
     expect(html).toContain('href="/schedule"');
     expect(html).not.toContain('href="/schedule" aria-current');
     expect(html).toContain('非公式');
-    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('target="_blank" rel="noopener noreferrer"');
+    const officialLinks = html.match(/<a href="https:\/\/equal-love\.jp[^>]*>/g) ?? [];
+    expect(officialLinks.length).toBeGreaterThan(0);
+    expect(officialLinks.every((a) => a.includes('target="_blank"'))).toBe(true);
     expect(html).toContain('タイトル&lt;b&gt;');
     expect(html).not.toContain('<b>');
     expect(html).not.toContain('最新の取得に失敗しています');

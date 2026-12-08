@@ -115,14 +115,14 @@
 - [x] 5.3 両画面共通のレイアウトを作る
   - 非公式である旨、現在の画面を示す NEWS / SCHEDULE の相互リンク、出典、最終取得日時、失敗の注記を表示する
   - 状態ごとの区画(一覧、0件、未取得、無効、エラー)を作り、該当なし・未取得・エラーでは画面に対応する公式ページ、無効では公式の NEWS と SCHEDULE へのリンクを出す
-  - 外部由来の文字列はエスケープし、リンクは検証済みの公式 URL のみ、外部リンクには `rel="noopener noreferrer"` を付ける。スマートフォン幅向けの viewport と1カラム CSS を含む
+  - 外部由来の文字列はエスケープし、リンクは検証済みの公式 URL のみ、外部リンクには `target="_blank"` と `rel="noopener noreferrer"` を付けて別タブで開く。スマートフォン幅向けの viewport と1カラム CSS を含む
   - 各状態の描画結果に必要な文言とリンクが含まれ、不正な URL の項目は描画されないことをテストで確認できる
   - _Boundary: FeedLayout_
   - _Depends: 5.1, 5.2_
   - _Requirements: 1.3, 1.4, 1.6, 3.4, 3.6, 5.2, 6.2, 6.3, 7.1, 7.2, 7.5, 8.5, 8.7_
 
 - [x] 5.4 NEWS と SCHEDULE の項目リストを作る
-  - 各項目にタイトル、日付、カテゴリ、公式サイト上の元ページへのリンクを表示する
+  - 各項目にタイトル、日付、カテゴリ、公式サイト上の元ページへのリンクを表示し、リンクは別タブで開く
   - SCHEDULE には、状態にかかわらず当月分のみである旨の注記を常に表示する
   - 項目リストの描画に4要素が含まれ、SCHEDULE の注記が全状態で出ることを確認できる
   - _Boundary: NewsPage, SchedulePage_
@@ -187,3 +187,4 @@
 - 7.2: `/` は feed モジュールが 302 `/news` を返す(基盤は `/healthz` のみ)。ローカルのメモリストアは記録なしでも各情報源を ok(取得日時=読み取り時刻)で返し、例示項目が即表示される
 - 8.2: 確認結果(2026-12-06): typecheck/lint/test(app 467、infra 76)/build が通過。`docker compose up --build` で未ログインの `/` は 302 `/login`、ローカル Google ログイン後に `/news` へ遷移し、例示項目・非公式表示・出典・最終取得日時(JST)が表示。SCHEDULE は当月分のみの注記と今日の例示予定を表示。幅 375px の iframe で `/news` と `/schedule` の scrollWidth=clientWidth=375(横スクロールなし)
 - 最終検証: GO(警告のみ)。任意対応: (1) target-filter で閉じ括弧付きの「※＝LOVE）」は取りこぼす(安全側、`excluded` ログで監視)、(2) 収集 Lambda のログの stage は `prod` 固定を許容、(3) 基盤ロールの SSM 読み取りが `${prefix}*` と広い(platform-foundation 側で最小化を検討)
+- 変更(2026-12-09): 公式サイトへの外部リンクはすべて別タブ(`target="_blank"` + `rel="noopener noreferrer"`)で開く。要件 3.3 / 8.4、設計(FeedLayout の `externalLink`)、タスク 5.3 / 5.4 を更新済み

@@ -26,7 +26,7 @@ describe('renderNewsPage', () => {
       },
     });
     expect(html).toContain(
-      '<a href="https://equal-love.jp/news/detail/1" rel="noopener noreferrer">タイトル</a>',
+      '<a href="https://equal-love.jp/news/detail/1" target="_blank" rel="noopener noreferrer">タイトル</a>',
     );
     expect(html).toContain('2025-01-02');
     expect(html).toContain('MEDIA');
