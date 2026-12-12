@@ -98,12 +98,13 @@ app/src/feed/
 ├── policy.ts                 # 定数: 取得元 URL、保持日数(30)、表示上限(30)、最小試行間隔、バックオフ上限
 ├── index.ts                  # 公開インターフェース: createFeedModule, FeedReader, 型の再エクスポート
 ├── reader.ts                 # FeedReader / FeedWriter のインターフェースと feedStoreDefinition(ServiceDefinition)
-├── dynamodb-store.ts         # DynamoDB 実装(キー設計、TTL、firstSeenAt の if_not_exists)
+├── dynamo-store.ts            # DynamoDB 実装(キー設計、TTL、firstSeenAt の if_not_exists)
 ├── memory-store.ts           # ローカル用のメモリ実装と例示データ(connectionMode=local)
 ├── service.ts                # FeedSnapshot から画面ごとの FeedViewModel を決める(状態判定、並べ替え、今日以降の絞り込み、上限、期限切れ除外)
 ├── jst.ts                    # 日本時間の「今日」(YYYY-MM-DD)と日時表記(純粋関数)
 ├── routes.ts                 # FeatureModule: GET /(→ /news へ 302)、GET /news、GET /schedule
 ├── views/feed-layout.ts      # 両画面共通: 非公式表示、画面間リンク、出典、取得日時、状態区画、リンク検証、CSS
+├── views/item-list.ts        # NEWS / SCHEDULE 共通の項目リスト(項目リンクの描画)
 ├── views/news-page.ts        # NEWS 画面の項目リスト
 ├── views/schedule-page.ts    # SCHEDULE 画面の項目リストと、取得範囲(当月のみ)の注記
 ├── collector/

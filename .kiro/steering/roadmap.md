@@ -27,7 +27,7 @@
 
 ## Specs (dependency order)
 - [x] platform-foundation -- TypeScriptコンテナアプリの土台、ローカルDocker、CDKによるAWSデプロイ、CloudFront+HTTPS。Dependencies: none
-- [ ] auth-cognito -- Cognitoログイン/ログアウト、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
-- [ ] info-feed -- 大場花菜さんの情報一覧(公式サイト新着の取得と絞り込み、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
+- [x] auth-cognito -- Cognitoログイン/ログアウト、Googleログイン、全ページログイン必須化。Dependencies: platform-foundation
+- [x] info-feed -- 大場花菜さんの情報一覧(公式サイト新着の取得と絞り込み、取得結果キャッシュ)。Dependencies: platform-foundation, auth-cognito
 - [ ] new-post-notification -- 新着検知、SESメール通知、通知ON/OFF設定、配信停止。Dependencies: auth-cognito, info-feed
 - [ ] ai-chatbot -- Bedrockを使ったAIチャット(認証済みユーザー限定、info-feedの情報を根拠に回答、履歴保存なし)。Dependencies: platform-foundation, auth-cognito, info-feed
