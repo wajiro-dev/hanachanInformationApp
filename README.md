@@ -70,6 +70,8 @@ scripts/docker-smoke.sh
 
 新着通知(new-post-notification)の運用手順(送信開始前の確認事項、有効化・無効化、ログ): [`docs/notification/operations.md`](docs/notification/operations.md)。通知は既定で無効
 
+独自ドメイン(custom-domain)の切り替え手順(二段階のデプロイ、DKIM/SPF/DMARC の確認、戻し方): [`docs/domain/operations.md`](docs/domain/operations.md)。独自ドメインは任意で、指定しなければ標準 URL で動く
+
 ```
 ブラウザ ── CloudFront(HTTPS、OAC) ── Lambda 関数 URL(AWS_IAM) ── Lambda(コンテナ + Lambda Web Adapter)
                                                                     └─ SSM Parameter Store(秘密情報)

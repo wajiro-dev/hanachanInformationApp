@@ -45,6 +45,13 @@ flowchart LR
       evt -->|配信可否を更新| ntab
     end
 
+    subgraph domainstack["HanachanDomainCert-stage(us-east-1)/ HanachanDomain-stage(独自ドメイン。任意)"]
+      acm["ACM 証明書(DNS 検証)"] -->|別名・証明書| cf
+      r53["Route 53 既存ホストゾーン<br/>A・AAAA / DKIM / MX・SPF / DMARC"] -->|エイリアス| cf
+      cff["CloudFront Function<br/>旧 URL → 新ホスト名 301/308"] --> cf
+      sesid["SES ドメイン ID<br/>DKIM / MAIL FROM / DMARC quarantine"] -.->|domainSender 時の送信元| ses
+    end
+
     logs["CloudWatch Logs(保持 30 日)"]
   end
 
@@ -71,4 +78,5 @@ flowchart LR
 - Web Lambda が通知テーブルで使えるのは、パーティションキーが購読情報(`SUBSCRIBER`)の項目への `GetItem` / `PutItem` / `UpdateItem` だけ。検知記録と配信記録には触れない
 - SES 設定セットのイベント送信先(既定のイベントバス)から、恒久的なバウンスと苦情を Delivery events Lambda が受け、該当ユーザーを宛先不達にして以降の送信を止める
 - デプロイ順は Foundation → Feed → Notification。送信元アドレス(`sesFromEmail`)を指定しないと、通知スタックはテーブルだけを作る。詳細は [`docs/notification/operations.md`](../notification/operations.md)
+- 独自ドメインは任意(CDK コンテキスト `domainName` と `hostedZoneId`)。指定すると、stage ごとのホスト名(prod は `app.`、dev は `dev.`)で Web を公開し、旧 URL(cloudfront.net)は CloudFront の関数で新 URL へリダイレクトする。SES のドメイン ID(DKIM、MAIL FROM、DMARC)を作り、`domainSender=true` で通知と認証メールの送信元を `noreply@<ホスト名>` に切り替える二段階の運用。詳細は [`docs/domain/operations.md`](../domain/operations.md)
 - Bedrock(AI チャット)は後続仕様で未実装。ローカルは `docker compose up` で同じイメージが AWS に接続せず動く
