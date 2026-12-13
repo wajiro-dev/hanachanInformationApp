@@ -6,6 +6,7 @@ export const SITE_NAME = '大場花菜 情報まとめ';
 function renderAccountBar(user: CurrentUser): string {
   return `    <p>
       ログイン中: ${escapeHtml(user.email)}
+      <a href="/notifications">通知設定</a>
       <button type="button" data-auth-logout>ログアウト</button>
     </p>
     <script src="/auth/assets/client.js" defer></script>

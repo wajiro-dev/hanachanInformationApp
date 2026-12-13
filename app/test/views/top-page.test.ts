@@ -16,6 +16,13 @@ describe('renderTopPage', () => {
     expect(page).toContain('非公式');
   });
 
+  it('links to the notification settings for signed-in users only', () => {
+    expect(renderTopPage({ id: 'u1', email: 'fan@example.com' }, '')).toContain(
+      '<a href="/notifications">通知設定</a>',
+    );
+    expect(renderTopPage(undefined, '')).not.toContain('/notifications');
+  });
+
   it('escapes the email', () => {
     const page = renderTopPage({ id: 'u1', email: '<b>x</b>@example.com' }, '');
     expect(page).not.toContain('<b>x</b>');
