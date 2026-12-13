@@ -12,6 +12,7 @@ export interface AwsSettings {
   readonly region: string;
   readonly secretsPrefix: string;
   readonly feedTableName: string;
+  readonly notificationTableName: string;
 }
 
 export interface AppConfig {

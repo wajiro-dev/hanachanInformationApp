@@ -30,6 +30,7 @@ describe('loadConfig', () => {
         'AWS_REGION',
         'SECRETS_PARAMETER_PREFIX',
         'FEED_TABLE_NAME',
+        'NOTIFICATION_TABLE_NAME',
       ]);
   });
 
@@ -40,17 +41,19 @@ describe('loadConfig', () => {
       AWS_REGION: 'ap-northeast-1',
       SECRETS_PARAMETER_PREFIX: '/hanachan/prod/',
       FEED_TABLE_NAME: 'hanachan-prod-feed',
+      NOTIFICATION_TABLE_NAME: 'hanachan-prod-notification',
       PORT: '3000',
     });
     expect(r.ok && r.value.aws).toEqual({
       region: 'ap-northeast-1',
       secretsPrefix: '/hanachan/prod/',
       feedTableName: 'hanachan-prod-feed',
+      notificationTableName: 'hanachan-prod-notification',
     });
     expect(r.ok && r.value.port).toBe(3000);
   });
 
-  it('requires only FEED_TABLE_NAME when other aws variables are set', () => {
+  it('requires only the table names when other aws variables are set', () => {
     const r = loadConfig({
       APP_STAGE: 'dev',
       CONNECTION_MODE: 'aws',
@@ -58,7 +61,20 @@ describe('loadConfig', () => {
       SECRETS_PARAMETER_PREFIX: '/hanachan/dev/',
     });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.error.map((e) => e.name)).toEqual(['FEED_TABLE_NAME']);
+    if (!r.ok)
+      expect(r.error.map((e) => e.name)).toEqual(['FEED_TABLE_NAME', 'NOTIFICATION_TABLE_NAME']);
+  });
+
+  it('requires NOTIFICATION_TABLE_NAME in aws mode', () => {
+    const r = loadConfig({
+      APP_STAGE: 'dev',
+      CONNECTION_MODE: 'aws',
+      AWS_REGION: 'ap-northeast-1',
+      SECRETS_PARAMETER_PREFIX: '/hanachan/dev/',
+      FEED_TABLE_NAME: 'hanachan-dev-feed',
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.map((e) => e.name)).toEqual(['NOTIFICATION_TABLE_NAME']);
   });
 
   it('does not require FEED_TABLE_NAME in local mode', () => {

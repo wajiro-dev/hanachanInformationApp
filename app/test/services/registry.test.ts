@@ -12,6 +12,7 @@ const aws: AppConfig = {
     region: 'ap-northeast-1',
     secretsPrefix: '/hanachan/dev/',
     feedTableName: 'hanachan-dev-feed',
+    notificationTableName: 'hanachan-dev-notification',
   },
 };
 
