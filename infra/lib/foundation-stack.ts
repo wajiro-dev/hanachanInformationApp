@@ -2,18 +2,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
 import { Platform } from 'aws-cdk-lib/aws-ecr-assets';
+import type * as acm from 'aws-cdk-lib/aws-certificatemanager';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
+import { redirectFunctionCode } from './redirect-function.js';
 import { removalPolicy, resourceName, secretsPrefix, type Stage } from './stage.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+export interface CustomDomain {
+  readonly hostName: string;
+  /** us-east-1 の証明書(DomainCertStack)。 */
+  readonly certificate: acm.ICertificate;
+}
+
 export interface FoundationStackProps extends StackProps {
   readonly stage: Stage;
+  /** 指定時だけ、CloudFront に別名・証明書・旧 URL のリダイレクトを付ける。 */
+  readonly customDomain?: CustomDomain;
 }
 
 export class FoundationStack extends Stack {
@@ -22,7 +32,11 @@ export class FoundationStack extends Stack {
   readonly executionRole: iam.Role;
 
   constructor(scope: Construct, id: string, props: FoundationStackProps) {
-    super(scope, id, { terminationProtection: props.stage === 'prod', ...props });
+    super(scope, id, {
+      terminationProtection: props.stage === 'prod',
+      ...(props.customDomain === undefined ? {} : { crossRegionReferences: true }),
+      ...props,
+    });
     const { stage } = props;
     const functionName = resourceName(stage, 'app');
     const prefix = secretsPrefix(stage);
@@ -74,9 +88,33 @@ export class FoundationStack extends Stack {
       invokeMode: lambda.InvokeMode.BUFFERED,
     });
 
+    const { customDomain } = props;
+    const redirect =
+      customDomain === undefined
+        ? undefined
+        : new cloudfront.Function(this, 'RedirectToCustomDomain', {
+            functionName: resourceName(stage, 'redirect-to-domain'),
+            comment: `Redirect other hosts to ${customDomain.hostName}`,
+            code: cloudfront.FunctionCode.fromInline(redirectFunctionCode(customDomain.hostName)),
+          });
+
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
       comment: `${functionName} foundation`,
+      ...(customDomain === undefined
+        ? {}
+        : {
+            domainNames: [customDomain.hostName],
+            certificate: customDomain.certificate,
+            minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+          }),
       defaultBehavior: {
+        ...(redirect === undefined
+          ? {}
+          : {
+              functionAssociations: [
+                { function: redirect, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+              ],
+            }),
         origin: origins.FunctionUrlOrigin.withOriginAccessControl(functionUrl),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
