@@ -26,6 +26,10 @@ export function feedStackName(stage: Stage): string {
   return `HanachanFeed-${stage}`;
 }
 
+export function notificationStackName(stage: Stage): string {
+  return `HanachanNotification-${stage}`;
+}
+
 export function resourceName(stage: Stage, name: string): string {
   return `${PROJECT}-${stage}-${name}`;
 }

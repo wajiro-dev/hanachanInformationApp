@@ -30,6 +30,7 @@ describe('function, logs and permissions', () => {
           PORT: '8080',
           AWS_LWA_READINESS_CHECK_PATH: '/healthz',
           FEED_TABLE_NAME: 'hanachan-dev-feed',
+          NOTIFICATION_TABLE_NAME: 'hanachan-dev-notification',
         },
       },
     });
@@ -40,6 +41,14 @@ describe('function, logs and permissions', () => {
     expect(stack.executionRole.roleArn).toBeDefined();
     synth('prod').hasResourceProperties('AWS::Lambda::Function', {
       Environment: { Variables: Match.objectLike({ FEED_TABLE_NAME: 'hanachan-prod-feed' }) },
+    });
+  });
+
+  it('sets the notification table name from the naming convention for each stage', () => {
+    synth('prod').hasResourceProperties('AWS::Lambda::Function', {
+      Environment: {
+        Variables: Match.objectLike({ NOTIFICATION_TABLE_NAME: 'hanachan-prod-notification' }),
+      },
     });
   });
 

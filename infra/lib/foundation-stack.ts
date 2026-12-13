@@ -62,6 +62,8 @@ export class FoundationStack extends Stack {
         SECRETS_PARAMETER_PREFIX: prefix,
         // フィードのテーブル名は規約から導出する(FeedStack への依存を作らない)
         FEED_TABLE_NAME: resourceName(stage, 'feed'),
+        // 通知のテーブル名も規約から導出する(NotificationStack への依存を作らない)
+        NOTIFICATION_TABLE_NAME: resourceName(stage, 'notification'),
         PORT: '8080',
         AWS_LWA_READINESS_CHECK_PATH: '/healthz',
       },

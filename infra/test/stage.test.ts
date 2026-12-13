@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   authStackName,
   feedStackName,
+  notificationStackName,
   parseStage,
   removalPolicy,
   resourceName,
@@ -21,6 +22,11 @@ describe('stage rules', () => {
   it('names the auth stack per stage', () => {
     expect(authStackName('dev')).toBe('HanachanAuth-dev');
     expect(authStackName('prod')).toBe('HanachanAuth-prod');
+  });
+
+  it('names the notification stack per stage', () => {
+    expect(notificationStackName('dev')).toBe('HanachanNotification-dev');
+    expect(notificationStackName('prod')).toBe('HanachanNotification-prod');
   });
 
   it('names the feed stack per stage', () => {
