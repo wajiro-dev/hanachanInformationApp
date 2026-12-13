@@ -4,7 +4,7 @@ draw.io 版(AWS 公式アイコン付き): [`current-architecture.drawio`](curre
 
 ![現在の AWS 構成図](current-architecture.png)
 
-(上の画像と draw.io 版は通知スタック追加前のもの。通知スタックの構成は下の Mermaid 版に反映済みで、draw.io 版と画像は書き出し直しが必要)
+(上の画像は draw.io 版から書き出したもの。構成を変えたら `.drawio` を更新して画像も書き出し直す)
 
 Mermaid 版:
 
