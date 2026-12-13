@@ -7,23 +7,19 @@ const context = (extra: Record<string, string> = {}) =>
     context: { stage: 'dev', googleClientId: 'client.apps.googleusercontent.com', ...extra },
   });
 
-describe('createStacks', () => {
-  it(
-    'creates the notification stack alongside the three existing stacks',
-    { timeout: 60_000 },
-    () => {
-      const stacks = createStacks(context({ sesFromEmail: 'noreply@example.com' }));
-      expect(
-        [stacks.foundation, stacks.auth, stacks.feed, stacks.notification].map((s) => s.stackName),
-      ).toEqual([
-        'HanachanFoundation-dev',
-        'HanachanAuth-dev',
-        'HanachanFeed-dev',
-        'HanachanNotification-dev',
-      ]);
-      expect(stacks.notification.detector).toBeDefined();
-    },
-  );
+describe('createStacks', { timeout: 60_000 }, () => {
+  it('creates the notification stack alongside the three existing stacks', () => {
+    const stacks = createStacks(context({ sesFromEmail: 'noreply@example.com' }));
+    expect(
+      [stacks.foundation, stacks.auth, stacks.feed, stacks.notification].map((s) => s.stackName),
+    ).toEqual([
+      'HanachanFoundation-dev',
+      'HanachanAuth-dev',
+      'HanachanFeed-dev',
+      'HanachanNotification-dev',
+    ]);
+    expect(stacks.notification.detector).toBeDefined();
+  });
 
   it('builds only the table when no sender address is given', () => {
     const stacks = createStacks(context());

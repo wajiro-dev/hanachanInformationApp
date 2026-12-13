@@ -68,6 +68,8 @@ scripts/docker-smoke.sh
 
 新着情報(info-feed)の運用手順(有効化・無効化、取得間隔、ログ): [`docs/feed/operations.md`](docs/feed/operations.md)。自動取得は既定で無効
 
+新着通知(new-post-notification)の運用手順(送信開始前の確認事項、有効化・無効化、ログ): [`docs/notification/operations.md`](docs/notification/operations.md)。通知は既定で無効
+
 ```
 ブラウザ ── CloudFront(HTTPS、OAC) ── Lambda 関数 URL(AWS_IAM) ── Lambda(コンテナ + Lambda Web Adapter)
                                                                     └─ SSM Parameter Store(秘密情報)

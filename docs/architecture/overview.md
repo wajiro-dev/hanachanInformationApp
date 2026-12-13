@@ -4,7 +4,7 @@ draw.io 版(AWS 公式アイコン付き): [`current-architecture.drawio`](curre
 
 ![現在の AWS 構成図](current-architecture.png)
 
-(上の画像は draw.io 版から書き出したもの。構成を変えたら `.drawio` を更新して画像も書き出し直す)
+(上の画像と draw.io 版は通知スタック追加前のもの。通知スタックの構成は下の Mermaid 版に反映済みで、draw.io 版と画像は書き出し直しが必要)
 
 Mermaid 版:
 
@@ -36,6 +36,15 @@ flowchart LR
       col -->|GetParameter feed/*| flags["SSM feed/auto-fetch-enabled(既定: 無効)<br/>feed/contact"]
     end
 
+    subgraph notification["HanachanNotification-stage(通知)"]
+      nrule["EventBridge<br/>cron(0 22 * * ? *)<br/>(毎朝 7 時 JST に 1 回)"] --> det["Detector Lambda<br/>検知 → 期限切れ処理 → 送信(間隔・上限・再試行)"]
+      det -->|読み書き| ntab[("DynamoDB hanachan-stage-notification<br/>購読情報 / 検知記録(TTL 90 日) / 配信記録(TTL 90 日)<br/>GSI pending-index")]
+      det -->|GetParameter notification/*| nflags["SSM notification/enabled(既定: 無効)<br/>notification/contact<br/>notification/unsubscribe-secret"]
+      cset["SES 設定セット<br/>(バウンス・苦情をイベント送信)"] -->|aws.ses イベント| brule["EventBridge ルール<br/>Email Bounced / Complaint Received"]
+      brule --> evt["Delivery events Lambda<br/>宛先不達の反映(UpdateItem のみ)"]
+      evt -->|配信可否を更新| ntab
+    end
+
     logs["CloudWatch Logs(保持 30 日)"]
   end
 
@@ -57,5 +66,9 @@ flowchart LR
 - 入口は CloudFront のみ。Lambda 関数 URL は `AWS_IAM` で、CloudFront の OAC 署名だけを受け付ける。全ページログイン必須(認証ゲート)
 - Web Lambda は DynamoDB を**読み取りのみ**。書き込みと公式サイトへのアクセスは Collector Lambda だけが行う
 - Collector は SSM の `feed/auto-fetch-enabled` が `true` のときだけ公式サイトへアクセスする(既定は無効)。権限は `feed/*` の `ssm:GetParameter` と Feed テーブルの読み書きのみ
-- デプロイ順は Foundation → Auth / Feed(Feed は Foundation の実行ロールを参照。Auth は Foundation の CloudFront ドメインを参照)
-- SES(新着通知)と Bedrock(AI チャット)は後続仕様で未実装。ローカルは `docker compose up` で同じイメージが AWS に接続せず動く
+- デプロイ順は Foundation → Auth / Feed → Notification(Feed は Foundation の実行ロールを参照。Auth は Foundation の CloudFront ドメインを参照。Notification は Foundation の実行ロールと CloudFront ドメイン、Feed のテーブルを参照)
+- 新着通知は、定期ジョブ(Detector Lambda)が毎朝日本時間 7 時に 1 回、feed テーブルの**読み取りのみ**で新着を検知し、SES で送る。通知テーブルへの書き込みと SES の送信は Detector だけが行う。通知は SSM の `notification/enabled` が `true` のときだけ動く(既定は無効)。権限は `notification/*` の `ssm:GetParameter`、通知テーブルの読み書き、送信元アドレス条件付きの `ses:SendEmail` のみ
+- Web Lambda が通知テーブルで使えるのは、パーティションキーが購読情報(`SUBSCRIBER`)の項目への `GetItem` / `PutItem` / `UpdateItem` だけ。検知記録と配信記録には触れない
+- SES 設定セットのイベント送信先(既定のイベントバス)から、恒久的なバウンスと苦情を Delivery events Lambda が受け、該当ユーザーを宛先不達にして以降の送信を止める
+- デプロイ順は Foundation → Feed → Notification。送信元アドレス(`sesFromEmail`)を指定しないと、通知スタックはテーブルだけを作る。詳細は [`docs/notification/operations.md`](../notification/operations.md)
+- Bedrock(AI チャット)は後続仕様で未実装。ローカルは `docker compose up` で同じイメージが AWS に接続せず動く
