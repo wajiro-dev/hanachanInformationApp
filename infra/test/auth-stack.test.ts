@@ -10,7 +10,11 @@ const GOOGLE_CLIENT_ID = '1234567890-abc.apps.googleusercontent.com';
 
 function synth(
   stage: Stage,
-  extra: { sesFromEmail?: string; googleClientId?: string | undefined } = {},
+  extra: {
+    sesFromEmail?: string;
+    sesVerifiedDomain?: string;
+    googleClientId?: string | undefined;
+  } = {},
 ): Template {
   const app = new App();
   return Template.fromStack(
@@ -84,6 +88,29 @@ describe('user pool', () => {
         From: Match.stringLikeRegexp('no-reply@example.com'),
       }),
     });
+  });
+
+  it('sends from a domain-verified address and authorizes the domain identity', () => {
+    const withDomain = synth('dev', {
+      sesFromEmail: 'noreply@dev.hanachan-info.com',
+      sesVerifiedDomain: 'dev.hanachan-info.com',
+    });
+    withDomain.hasResourceProperties('AWS::Cognito::UserPool', {
+      EmailConfiguration: Match.objectLike({
+        EmailSendingAccount: 'DEVELOPER',
+        From: Match.stringLikeRegexp('noreply@dev.hanachan-info.com'),
+        SourceArn: Match.objectLike({
+          'Fn::Join': Match.arrayWith([
+            Match.arrayWith([Match.stringLikeRegexp('identity/dev.hanachan-info.com')]),
+          ]),
+        }),
+      }),
+    });
+  });
+
+  it('keeps the existing SES configuration when no verified domain is given', () => {
+    const plain = JSON.stringify(synth('dev', { sesFromEmail: 'no-reply@example.com' }).toJSON());
+    expect(plain).toContain('identity/no-reply@example.com');
   });
 
   it('retains and protects the pool in prod and destroys it in dev', () => {

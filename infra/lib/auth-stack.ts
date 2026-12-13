@@ -21,6 +21,8 @@ export interface AuthStackProps extends StackProps {
   readonly googleClientId: string | undefined;
   readonly sesFromEmail?: string;
   readonly sesRegion?: string;
+  /** ドメイン認証済みの SES ドメイン。指定時、そのドメインのアドレスから認証メールを送る。 */
+  readonly sesVerifiedDomain?: string;
 }
 
 export class AuthStack extends Stack {
@@ -67,6 +69,9 @@ export class AuthStack extends Stack {
               fromEmail: sesFromEmail,
               fromName: SITE_NAME,
               sesRegion,
+              ...(props.sesVerifiedDomain === undefined
+                ? {}
+                : { sesVerifiedDomain: props.sesVerifiedDomain }),
             }),
       removalPolicy: removalPolicy(stage),
       deletionProtection: stage === 'prod',
