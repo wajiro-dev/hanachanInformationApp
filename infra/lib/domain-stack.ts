@@ -46,7 +46,8 @@ export class DomainStack extends Stack {
     this.identity.dkimRecords.forEach((record, index) => {
       new route53.CnameRecord(this, `Dkim${index + 1}`, {
         zone,
-        recordName: record.name,
+        // 末尾のドットで、ゾーン名が二重に付かない完全修飾名として扱わせる
+        recordName: `${record.name}.`,
         domainName: record.value,
         ttl: DNS_TTL,
       });

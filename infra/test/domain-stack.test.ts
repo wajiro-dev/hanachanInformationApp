@@ -69,8 +69,15 @@ describe('mail domain authentication', () => {
     });
   });
 
-  it('publishes three DKIM CNAME records', () => {
-    expect(byType(dev, 'CNAME')).toHaveLength(3);
+  it('publishes three DKIM CNAME records as fully qualified names', () => {
+    const cnames = byType(dev, 'CNAME');
+    expect(cnames).toHaveLength(3);
+    for (const record of cnames) {
+      const name = JSON.stringify(record.Name);
+      expect(name).toContain('DkimDNSTokenName');
+      expect(name).not.toContain('hanachan-info.com.hanachan-info.com');
+      expect(name).not.toMatch(/\.hanachan-info\.com\.?"\]\]\}/);
+    }
   });
 
   it('publishes the MAIL FROM MX and SPF records', () => {
