@@ -35,6 +35,9 @@ async function setup(wrap?: (provider: AuthProvider) => AuthProvider) {
     '/forgot-password',
     '/reset-password',
     '/privacy',
+    '/unsubscribe',
+    '/notifications',
+    '/notifications/client.js',
     '/auth/google',
     '/auth/assets/client.js',
     '/secret',
@@ -44,6 +47,7 @@ async function setup(wrap?: (provider: AuthProvider) => AuthProvider) {
     app.get(path, whoami);
   }
   app.post('/secret', whoami);
+  app.post('/notifications', whoami);
   app.onError((_err, c) => c.json({ error: 'internal_error' }, 500));
   return { app, tokens: signed.value, advance: (ms: number) => void (now += ms), provider };
 }
@@ -60,6 +64,8 @@ describe('isPublicPath', () => {
     '/forgot-password',
     '/reset-password',
     '/privacy',
+    '/unsubscribe',
+    '/notifications/client.js',
     '/auth/login',
     '/auth/assets/client.js',
   ])('allows %s', (path) => {
@@ -79,6 +85,10 @@ describe('isPublicPath', () => {
     '/healthz%2F..%2Fsecret',
     '/auth//x',
     '/login/extra',
+    '/notifications',
+    '/notifications/settings',
+    '/unsubscribe/extra',
+    '/notifications/client.js/x',
   ])('denies %s', (path) => {
     expect(isPublicPath(path)).toBe(false);
   });
@@ -90,6 +100,21 @@ describe('unauthenticated requests', () => {
     for (const path of ['/healthz', '/login', '/signup', '/privacy', '/auth/google']) {
       expect((await app.request(path)).status).toBe(200);
     }
+  });
+
+  it('lets the unsubscribe page and notification script through without a session', async () => {
+    const { app } = await setup();
+    for (const path of ['/unsubscribe', '/notifications/client.js'])
+      expect((await app.request(path)).status).toBe(200);
+  });
+
+  it('requires login for the notification settings page and API', async () => {
+    const { app } = await setup();
+    const page = await app.request('/notifications', { headers: html });
+    expect(page.status).toBe(302);
+    expect(page.headers.get('location')).toBe('/login');
+    const api = await app.request('/notifications', { method: 'POST' });
+    expect(api.status).toBe(401);
   });
 
   it('redirects page requests to the login page', async () => {
