@@ -30,6 +30,14 @@ export function notificationStackName(stage: Stage): string {
   return `HanachanNotification-${stage}`;
 }
 
+export function domainCertStackName(stage: Stage): string {
+  return `HanachanDomainCert-${stage}`;
+}
+
+export function domainStackName(stage: Stage): string {
+  return `HanachanDomain-${stage}`;
+}
+
 export function resourceName(stage: Stage, name: string): string {
   return `${PROJECT}-${stage}-${name}`;
 }
