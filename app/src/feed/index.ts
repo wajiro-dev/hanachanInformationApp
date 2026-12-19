@@ -6,7 +6,9 @@ import { createFeedModule, type FeedModuleOptions } from './routes.js';
 export type { FeedReader } from './reader.js';
 export type { FeedItem, FeedSnapshot, SourceKind, SourceState } from './types.js';
 export { isOfficialDetailUrl } from './policy.js';
-export { todayJst } from './jst.js';
+export { todayJst, formatJstDateTime } from './jst.js';
+export { buildViewModel } from './service.js';
+export type { FeedViewModel } from './service.js';
 
 export function createFeedReader(region: string, tableName: string): FeedReader {
   return createDynamoFeedStore(createDynamoDocumentClient(region), tableName).reader;
