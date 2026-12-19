@@ -31,6 +31,7 @@ describe('loadConfig', () => {
         'SECRETS_PARAMETER_PREFIX',
         'FEED_TABLE_NAME',
         'NOTIFICATION_TABLE_NAME',
+        'CHAT_TABLE_NAME',
       ]);
   });
 
@@ -42,6 +43,7 @@ describe('loadConfig', () => {
       SECRETS_PARAMETER_PREFIX: '/hanachan/prod/',
       FEED_TABLE_NAME: 'hanachan-prod-feed',
       NOTIFICATION_TABLE_NAME: 'hanachan-prod-notification',
+      CHAT_TABLE_NAME: 'hanachan-prod-chat',
       PORT: '3000',
     });
     expect(r.ok && r.value.aws).toEqual({
@@ -49,6 +51,7 @@ describe('loadConfig', () => {
       secretsPrefix: '/hanachan/prod/',
       feedTableName: 'hanachan-prod-feed',
       notificationTableName: 'hanachan-prod-notification',
+      chatTableName: 'hanachan-prod-chat',
     });
     expect(r.ok && r.value.port).toBe(3000);
   });
@@ -62,7 +65,11 @@ describe('loadConfig', () => {
     });
     expect(r.ok).toBe(false);
     if (!r.ok)
-      expect(r.error.map((e) => e.name)).toEqual(['FEED_TABLE_NAME', 'NOTIFICATION_TABLE_NAME']);
+      expect(r.error.map((e) => e.name)).toEqual([
+        'FEED_TABLE_NAME',
+        'NOTIFICATION_TABLE_NAME',
+        'CHAT_TABLE_NAME',
+      ]);
   });
 
   it('requires NOTIFICATION_TABLE_NAME in aws mode', () => {
@@ -72,9 +79,28 @@ describe('loadConfig', () => {
       AWS_REGION: 'ap-northeast-1',
       SECRETS_PARAMETER_PREFIX: '/hanachan/dev/',
       FEED_TABLE_NAME: 'hanachan-dev-feed',
+      CHAT_TABLE_NAME: 'hanachan-dev-chat',
     });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.map((e) => e.name)).toEqual(['NOTIFICATION_TABLE_NAME']);
+  });
+
+  it('requires CHAT_TABLE_NAME in aws mode', () => {
+    const r = loadConfig({
+      APP_STAGE: 'dev',
+      CONNECTION_MODE: 'aws',
+      AWS_REGION: 'ap-northeast-1',
+      SECRETS_PARAMETER_PREFIX: '/hanachan/dev/',
+      FEED_TABLE_NAME: 'hanachan-dev-feed',
+      NOTIFICATION_TABLE_NAME: 'hanachan-dev-notification',
+    });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.map((e) => e.name)).toEqual(['CHAT_TABLE_NAME']);
+  });
+
+  it('does not require CHAT_TABLE_NAME in local mode', () => {
+    const r = loadConfig({ APP_STAGE: 'dev', CONNECTION_MODE: 'local' });
+    expect(r.ok).toBe(true);
   });
 
   it('does not require FEED_TABLE_NAME in local mode', () => {

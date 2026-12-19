@@ -39,6 +39,7 @@ const aws: AppConfig = {
     secretsPrefix: '/hanachan/dev/',
     feedTableName: 'hanachan-dev-feed',
     notificationTableName: 'hanachan-dev-notification',
+    chatTableName: 'hanachan-dev-chat',
   },
 };
 

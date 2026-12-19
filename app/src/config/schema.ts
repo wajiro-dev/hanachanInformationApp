@@ -13,6 +13,7 @@ export interface AwsSettings {
   readonly secretsPrefix: string;
   readonly feedTableName: string;
   readonly notificationTableName: string;
+  readonly chatTableName: string;
 }
 
 export interface AppConfig {

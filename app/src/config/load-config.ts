@@ -64,11 +64,13 @@ export function loadConfig(env: Env): Result<AppConfig, readonly ConfigError[]> 
     const secretsPrefix = read('SECRETS_PARAMETER_PREFIX');
     const feedTableName = read('FEED_TABLE_NAME');
     const notificationTableName = read('NOTIFICATION_TABLE_NAME');
+    const chatTableName = read('CHAT_TABLE_NAME');
     for (const [name, value] of [
       ['AWS_REGION', region],
       ['SECRETS_PARAMETER_PREFIX', secretsPrefix],
       ['FEED_TABLE_NAME', feedTableName],
       ['NOTIFICATION_TABLE_NAME', notificationTableName],
+      ['CHAT_TABLE_NAME', chatTableName],
     ] as const) {
       if (value === undefined)
         errors.push({
@@ -81,9 +83,10 @@ export function loadConfig(env: Env): Result<AppConfig, readonly ConfigError[]> 
       region !== undefined &&
       secretsPrefix !== undefined &&
       feedTableName !== undefined &&
-      notificationTableName !== undefined
+      notificationTableName !== undefined &&
+      chatTableName !== undefined
     )
-      aws = { region, secretsPrefix, feedTableName, notificationTableName };
+      aws = { region, secretsPrefix, feedTableName, notificationTableName, chatTableName };
   }
 
   if (stage === 'prod' && connectionMode === 'local') {
