@@ -3,10 +3,21 @@ import type { FeedReader } from '../feed/index.js';
 import { buildGrounding } from './grounding.js';
 import type { Grounding } from './grounding.js';
 import type { UsageLimiter } from './limiter.js';
-import type { ModelGateway } from './model-gateway.js';
+import type { ModelChunk, ModelGateway, TokenUsage } from './model-gateway.js';
+import { ModelError } from './model-gateway.js';
+import { buildPrompt } from './prompt.js';
+import { extractSources } from './sources.js';
 import { validateChatRequest } from './request-guard.js';
 import type { ChatSettingsProvider } from './settings.js';
-import type { ChatLimits, ChatRejection, ChatRequest, RejectionKind } from './types.js';
+import { ANSWER_DEADLINE_MS } from './types.js';
+import type {
+  ChatLimits,
+  ChatRejection,
+  ChatRequest,
+  ChatStreamEvent,
+  FailureKind,
+  RejectionKind,
+} from './types.js';
 import { logUsage } from './usage-log.js';
 import type { LimitScope, UsageOutcome } from './usage-log.js';
 
@@ -18,6 +29,10 @@ export interface ChatServiceDeps {
   readonly gateway: ModelGateway;
   readonly logger: Pick<Logger, 'info'>;
   readonly now: () => Date;
+  /** 回答の期限(ミリ秒)。省略時は ANSWER_DEADLINE_MS。テストで短くするために注入できる。 */
+  readonly deadlineMs?: number;
+  /** 期限のタイマー。解除関数を返す。省略時は setTimeout。 */
+  readonly setTimer?: (callback: () => void, ms: number) => () => void;
 }
 
 export interface PreflightInput {
@@ -167,5 +182,171 @@ export async function preflight(
     limits: settings.limits,
     grounding,
     startedAt,
+  };
+}
+
+export type ChatOutcome =
+  | {
+      readonly kind: 'rejected';
+      readonly status: 400 | 429 | 503;
+      readonly rejection: ChatRejection;
+    }
+  | { readonly kind: 'stream'; readonly events: AsyncIterable<ChatStreamEvent> };
+
+export interface ChatService {
+  handle(input: {
+    readonly userId: string;
+    readonly body: unknown;
+    readonly signal: AbortSignal;
+  }): Promise<ChatOutcome>;
+}
+
+const FAILURE_MESSAGE: Readonly<Record<FailureKind, string>> = {
+  blocked: 'この内容にはお答えできません。',
+  timeout: '回答の生成に時間がかかりすぎました。もう一度お試しください。',
+  failed: '回答を生成できませんでした。しばらくしてからお試しください。',
+};
+
+const defaultSetTimer = (callback: () => void, ms: number): (() => void) => {
+  const handle = setTimeout(callback, ms);
+  return () => clearTimeout(handle);
+};
+
+type Interrupt = 'deadline' | 'aborted';
+
+/**
+ * 受付後の生成。期限と呼び出し元の切断は、モデルが信号を無視して止まっても待たないよう、
+ * 次の断片の待機と競わせて検知する。`end` を返さずに止まったときは、期限なら timeout、
+ * 切断なら何も返さず(aborted としてログのみ)、それ以外は failed として扱う。
+ * 回答全文はこの関数内の変数にだけ持ち、出典の抽出後に捨てる。
+ */
+async function* generate(
+  deps: ChatServiceDeps,
+  ctx: PreflightAdmitted,
+  callerSignal: AbortSignal,
+): AsyncGenerator<ChatStreamEvent, void, void> {
+  const controller = new AbortController();
+  let logged = false;
+  const finish = (
+    outcome: 'success' | 'blocked' | 'timeout' | 'failed' | 'aborted',
+    usage?: TokenUsage,
+  ): void => {
+    if (logged) return;
+    logged = true;
+    logUsage(deps.logger, {
+      outcome,
+      userId: ctx.userId,
+      latencyMs: Math.max(0, deps.now().getTime() - ctx.startedAt.getTime()),
+      ...(usage === undefined
+        ? {}
+        : { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens }),
+    });
+  };
+
+  let resolveInterrupt: (value: Interrupt) => void = () => {};
+  const interrupt = new Promise<Interrupt>((resolve) => {
+    resolveInterrupt = resolve;
+  });
+  const onAbort = (): void => {
+    controller.abort();
+    resolveInterrupt('aborted');
+  };
+  const cancelTimer = (deps.setTimer ?? defaultSetTimer)(() => {
+    controller.abort();
+    resolveInterrupt('deadline');
+  }, deps.deadlineMs ?? ANSWER_DEADLINE_MS);
+  if (callerSignal.aborted) onAbort();
+  else callerSignal.addEventListener('abort', onAbort, { once: true });
+
+  const failure = (kind: FailureKind): ChatStreamEvent => ({
+    type: 'error',
+    kind,
+    message: FAILURE_MESSAGE[kind],
+  });
+
+  let iterator: AsyncIterator<ModelChunk> | undefined;
+  try {
+    let answer = '';
+    let end: Extract<ModelChunk, { kind: 'end' }> | undefined;
+    let interrupted: Interrupt | undefined;
+    try {
+      if (callerSignal.aborted) {
+        interrupted = 'aborted';
+      } else {
+        const prompt = buildPrompt({
+          grounding: ctx.grounding,
+          history: ctx.request.history,
+          question: ctx.request.question,
+          now: ctx.startedAt,
+          maxOutputTokens: ctx.limits.maxOutputTokens,
+        });
+        iterator = deps.gateway.stream(prompt, controller.signal)[Symbol.asyncIterator]();
+        while (end === undefined && interrupted === undefined) {
+          const pending = iterator.next();
+          pending.catch(() => {});
+          const result = await Promise.race([pending, interrupt]);
+          if (result === 'deadline' || result === 'aborted') {
+            interrupted = result;
+            break;
+          }
+          if (result.done === true) break;
+          const chunk = result.value;
+          if (chunk.kind === 'end') {
+            end = chunk;
+          } else if (chunk.text.length > 0) {
+            answer += chunk.text;
+            yield { type: 'delta', text: chunk.text };
+          }
+        }
+      }
+    } catch (error) {
+      const kind: FailureKind =
+        error instanceof ModelError && error.kind === 'timeout' ? 'timeout' : 'failed';
+      finish(kind);
+      yield failure(kind);
+      return;
+    }
+
+    if (interrupted === 'aborted') {
+      finish('aborted');
+      return;
+    }
+    if (interrupted === 'deadline') {
+      finish('timeout');
+      yield failure('timeout');
+      return;
+    }
+    if (end === undefined) {
+      // end を返さずに止まった(中止でも期限でもない)ときは、完了と扱わず失敗にする。
+      finish('failed');
+      yield failure('failed');
+      return;
+    }
+    if (end.stop === 'blocked') {
+      finish('blocked', end.usage);
+      yield failure('blocked');
+      return;
+    }
+    const sources = extractSources(answer, ctx.grounding);
+    answer = '';
+    finish('success', end.usage);
+    yield { type: 'done', sources, dataAsOf: ctx.grounding.dataAsOf };
+  } finally {
+    cancelTimer();
+    callerSignal.removeEventListener('abort', onAbort);
+    controller.abort();
+    // 呼び出し側が途中で読み取りをやめた場合も、ログは1件だけ残す。
+    finish('aborted');
+    void iterator?.return?.()?.catch?.(() => {});
+  }
+}
+
+export function createChatService(deps: ChatServiceDeps): ChatService {
+  return {
+    async handle({ userId, body, signal }) {
+      const result = await preflight(deps, { userId, body });
+      if (result.kind === 'rejected') return result;
+      return { kind: 'stream', events: generate(deps, result, signal) };
+    },
   };
 }

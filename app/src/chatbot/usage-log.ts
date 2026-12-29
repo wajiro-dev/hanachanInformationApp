@@ -5,7 +5,15 @@ import type { Logger } from 'pino';
 export const USAGE_LOG_EVENT = 'chat.request.finished';
 
 export type UsageOutcome =
-  'success' | 'blocked' | 'timeout' | 'failed' | 'limited' | 'unavailable' | 'disabled' | 'invalid';
+  | 'success'
+  | 'blocked'
+  | 'timeout'
+  | 'failed'
+  | 'aborted'
+  | 'limited'
+  | 'unavailable'
+  | 'disabled'
+  | 'invalid';
 
 export type LimitScope = 'hour' | 'day' | 'global';
 
