@@ -9,12 +9,23 @@ import {
   type ChatClientResponse,
 } from '../../src/chatbot/client-script.js';
 import { CHAT_ELEMENT_IDS, CHAT_MESSAGES_PATH } from '../../src/chatbot/views/chat-page.js';
+import { SOURCE_URLS } from '../../src/feed/policy.js';
 import { MAX_HISTORY_MESSAGE_CHARS, MAX_HISTORY_TURNS } from '../../src/chatbot/types.js';
 
 type Listener = (event: { preventDefault(): void }) => unknown;
 
 class FakeElement implements ChatClientElement {
-  textContent: string | null = '';
+  private text: string | null = '';
+  get textContent(): string | null {
+    return this.text;
+  }
+  set textContent(value: string | null) {
+    this.text = value;
+    if (value === '') this.children.length = 0;
+  }
+  href?: string;
+  target?: string;
+  rel?: string;
   disabled = false;
   value = '';
   readonly children: FakeElement[] = [];
@@ -54,6 +65,15 @@ function streamOf(chunks: Uint8Array[], contentType: string): ChatClientResponse
   };
 }
 
+function unauthorized(): ChatClientResponse {
+  return {
+    status: 401,
+    headers: { get: () => 'application/json; charset=UTF-8' },
+    json: async () => ({ ok: false, error: { kind: 'unauthorized', message: 'x' } }),
+    body: null,
+  };
+}
+
 function rejection(kind: string, message = 'サーバーの文言'): ChatClientResponse {
   return {
     headers: { get: () => 'application/json; charset=UTF-8' },
@@ -87,6 +107,7 @@ function setup(
   const form = els[CHAT_ELEMENT_IDS.form]!;
   const input = els[CHAT_ELEMENT_IDS.input]!;
   const send = els[CHAT_ELEMENT_IDS.send]!;
+  const clear = els[CHAT_ELEMENT_IDS.clear]!;
   const log = els[CHAT_ELEMENT_IDS.log]!;
   const status = els[CHAT_ELEMENT_IDS.status]!;
   const submit = (question: string) => {
@@ -100,7 +121,7 @@ function setup(
       question: string;
       history: { role: string; text: string }[];
     };
-  return { calls, input, send, log, status, submit, body, storageAccess };
+  return { calls, input, send, clear, log, status, submit, body, storageAccess };
 }
 
 describe('installChatClient', () => {
@@ -297,6 +318,117 @@ describe('installChatClient', () => {
     expect(installChatClient.toString()).not.toMatch(
       /innerHTML|outerHTML|insertAdjacentHTML|document\.write/,
     );
+  });
+});
+
+const flatten = (el: FakeElement): FakeElement[] => [el, ...el.children.flatMap(flatten)];
+const texts = (el: FakeElement): string[] => flatten(el).map((e) => e.textContent ?? '');
+const links = (el: FakeElement): FakeElement[] => flatten(el).filter((e) => e.tag === 'a');
+
+describe('installChatClient: sources, failures and clearing', () => {
+  const sources = [
+    { title: '新曲発表', url: 'https://equal-love.jp/news/detail/1', date: '2025-01-02' },
+    { title: '危険', url: 'javascript:alert(1)', date: '2025-01-03' },
+    { title: 'http', url: 'http://equal-love.jp/news/detail/2', date: '2025-01-03' },
+  ];
+
+  it('shows safe source links, official links and the JST acquisition time with a caveat', async () => {
+    const t = setup(() =>
+      ndjson([
+        { type: 'delta', text: '回答' },
+        {
+          type: 'done',
+          sources,
+          dataAsOf: { news: '2025-01-02T15:30:00.000Z', schedule: '2025-01-02T00:05:00Z' },
+        },
+      ]),
+    );
+    await t.submit('質問').result;
+    expect(t.log.children.map((c) => c.dataset.role)).toEqual(['user', 'assistant', 'sources']);
+    const footer = t.log.children[2]!;
+    const anchors = links(footer);
+    const external = anchors.filter((a) => a.target === '_blank');
+    expect(external.every((a) => a.rel === 'noopener noreferrer')).toBe(true);
+    expect(anchors.map((a) => a.href)).toEqual([
+      'https://equal-love.jp/news/detail/1',
+      SOURCE_URLS.news,
+      SOURCE_URLS.schedule,
+    ]);
+    expect(anchors[0]!.textContent).toContain('新曲発表');
+    const all = texts(footer).join('\n');
+    expect(all).toContain('2025/01/03 00:30');
+    expect(all).toContain('2025/01/02 09:05');
+    expect(all).toContain('最新でない可能性');
+    expect(all).not.toContain('javascript');
+    expect(footer.children.every((c) => c.tag !== 'script')).toBe(true);
+  });
+
+  it('keeps the inlined official links in sync with SOURCE_URLS', () => {
+    const src = installChatClient.toString();
+    expect(src).toContain(SOURCE_URLS.news);
+    expect(src).toContain(SOURCE_URLS.schedule);
+  });
+
+  it('discards the body on a guardrail intervention and shows a fixed refusal', async () => {
+    const t = setup((n) =>
+      n === 1
+        ? ndjson([
+            { type: 'delta', text: '不適切な本文' },
+            { type: 'error', kind: 'blocked', message: 'サーバー文言' },
+          ])
+        : ndjson([DONE]),
+    );
+    await t.submit('質問').result;
+    const answer = t.log.children[1]!;
+    expect(answer.textContent).not.toContain('不適切な本文');
+    expect(answer.textContent).not.toContain('サーバー文言');
+    expect(answer.textContent).toContain('お答えできません');
+    expect(t.log.children).toHaveLength(2);
+    await t.submit('次').result;
+    expect(t.body(1).history).toEqual([]);
+  });
+
+  it.each([
+    ['timeout', '時間'],
+    ['failed', '作成できません'],
+  ])(
+    'keeps the partial body on %s, appends the failure and excludes the turn',
+    async (kind, fragment) => {
+      const t = setup((n) =>
+        n === 1
+          ? ndjson([
+              { type: 'delta', text: '途中まで' },
+              { type: 'error', kind, message: 'サーバー文言' },
+            ])
+          : ndjson([DONE]),
+      );
+      await t.submit('質問').result;
+      const text = t.log.children[1]!.textContent ?? '';
+      expect(text.startsWith('途中まで')).toBe(true);
+      expect(text).toContain(fragment);
+      expect(text).not.toContain('サーバー文言');
+      await t.submit('次').result;
+      expect(t.body(1).history).toEqual([]);
+    },
+  );
+
+  it('shows a login-required message on 401 and keeps the question', async () => {
+    const t = setup(() => unauthorized());
+    await t.submit('質問').result;
+    expect(t.status.textContent).toContain('ログイン');
+    expect(t.log.children).toHaveLength(0);
+    expect(t.input.value).toBe('質問');
+    expect(t.input.disabled).toBe(false);
+  });
+
+  it('clears the display and the held context on the clear button', async () => {
+    const t = setup(() => ndjson([{ type: 'delta', text: '答' }, DONE]));
+    await t.submit('一').result;
+    expect(t.log.children.length).toBeGreaterThan(0);
+    t.clear.listeners.click?.({ preventDefault: () => undefined });
+    expect(t.log.children).toHaveLength(0);
+    await t.submit('二').result;
+    expect(t.body(1).history).toEqual([]);
   });
 });
 

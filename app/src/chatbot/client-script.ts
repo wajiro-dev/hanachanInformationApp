@@ -6,9 +6,13 @@ export interface ChatClientElement {
   appendChild(child: ChatClientElement): unknown;
   addEventListener(type: string, listener: (event: { preventDefault(): void }) => unknown): void;
   focus?(): void;
+  href?: string;
+  target?: string;
+  rel?: string;
 }
 
 export interface ChatClientResponse {
+  readonly status?: number;
   readonly headers: { get(name: string): string | null };
   json(): Promise<unknown>;
   readonly body: {
@@ -46,7 +50,13 @@ export function installChatClient(env: ChatClientEnv): void {
     input: 'chat-input',
     send: 'chat-send',
     status: 'chat-status',
+    clear: 'chat-clear',
   };
+  // Official list pages (mirrors SOURCE_URLS in app/src/feed/policy.ts; a test keeps them in sync).
+  const officialLinks = [
+    { label: '公式 NEWS', url: 'https://equal-love.jp/news' },
+    { label: '公式 SCHEDULE', url: 'https://equal-love.jp/schedule' },
+  ];
   const messagesPath = '/chat/messages';
   const maxHistoryTurns = 6;
   const maxHistoryMessageChars = 1500;
@@ -56,6 +66,16 @@ export function installChatClient(env: ChatClientEnv): void {
     tooLong: (max: number): string => `質問は${max}文字以内で入力してください。`,
     generating: '回答を作成しています…',
     networkFailure: '通信に失敗しました。時間をおいてもう一度お試しください。',
+    loginRequired: 'ログインが必要です。ログインしてからもう一度お試しください。',
+    blocked: 'この内容にはお答えできません。別の質問をお試しください。',
+    timeout: '回答の作成に時間がかかりすぎたため、途中で中断しました。',
+    failed: '回答を作成できませんでした。時間をおいてもう一度お試しください。',
+    sources: '出典',
+    detailGuide: '詳細は公式サイトでご確認ください。',
+    asOf: (label: string, time: string): string => `${label}の情報の取得日時(日本時間): ${time}`,
+    news: 'NEWS',
+    schedule: 'SCHEDULE',
+    stale: '最新でない可能性があります。最新の情報は公式サイトで確認してください。',
     rejection: {
       invalid_input: '質問を入力してください。入力内容を確認してもう一度お試しください。',
       too_long: '質問が長すぎます。短くしてもう一度お試しください。',
@@ -73,6 +93,7 @@ export function installChatClient(env: ChatClientEnv): void {
   const input = env.document.getElementById(ids.input);
   const send = env.document.getElementById(ids.send);
   const status = env.document.getElementById(ids.status);
+  const clear = env.document.getElementById(ids.clear);
   if (!root || !log || !form || !input || !send || !status) return;
 
   const parsedMax = Number(root.dataset.maxQuestionChars);
@@ -108,6 +129,69 @@ export function installChatClient(env: ChatClientEnv): void {
     block.textContent = text;
     log.appendChild(block);
     return block;
+  };
+
+  // Only absolute https URLs without credentials are ever put into an href.
+  const isSafeUrl = (url: unknown): url is string =>
+    typeof url === 'string' && /^https:\/\/[^\s/?#@\\]+(?:[/?#]\S*)?$/i.test(url);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  const formatJst = (iso: unknown): string => {
+    if (typeof iso !== 'string') return '';
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return '';
+    const d = new Date(ms + 9 * 60 * 60 * 1000);
+    return `${d.getUTCFullYear()}/${pad(d.getUTCMonth() + 1)}/${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  };
+  const addText = (parent: ChatClientElement, text: string): void => {
+    const el = env.document.createElement('p');
+    el.textContent = text;
+    parent.appendChild(el);
+  };
+  const addLink = (parent: ChatClientElement, text: string, url: string): void => {
+    const a = env.document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = text;
+    const item = env.document.createElement('li');
+    item.appendChild(a);
+    parent.appendChild(item);
+  };
+  const renderFooter = (event: Record<string, unknown>): void => {
+    const sources = (Array.isArray(event.sources) ? event.sources : []).filter(
+      (s: { url?: unknown; title?: unknown }) =>
+        s !== null && typeof s === 'object' && isSafeUrl(s.url),
+    ) as { title?: unknown; url: string; date?: unknown }[];
+    const asOf = (
+      event.dataAsOf !== null && typeof event.dataAsOf === 'object' ? event.dataAsOf : {}
+    ) as { news?: unknown; schedule?: unknown };
+    const times = [
+      { label: messages.news, time: formatJst(asOf.news) },
+      { label: messages.schedule, time: formatJst(asOf.schedule) },
+    ].filter((t) => t.time !== '');
+    if (sources.length === 0 && times.length === 0) return;
+
+    const footer = env.document.createElement('div');
+    footer.dataset.role = 'sources';
+    if (sources.length > 0) {
+      addText(footer, messages.sources);
+      const list = env.document.createElement('ul');
+      for (const source of sources) {
+        const title =
+          typeof source.title === 'string' && source.title !== '' ? source.title : source.url;
+        const date =
+          typeof source.date === 'string' && source.date !== '' ? `(${source.date})` : '';
+        addLink(list, `${title}${date}`, source.url);
+      }
+      footer.appendChild(list);
+    }
+    addText(footer, messages.detailGuide);
+    const official = env.document.createElement('ul');
+    for (const link of officialLinks) addLink(official, link.label, link.url);
+    footer.appendChild(official);
+    for (const t of times) addText(footer, messages.asOf(t.label, t.time));
+    addText(footer, messages.stale);
+    log.appendChild(footer);
   };
 
   const showRejection = (body: unknown): void => {
@@ -187,6 +271,11 @@ export function installChatClient(env: ChatClientEnv): void {
         body,
         credentials: 'same-origin',
       });
+      if (response.status === 401) {
+        showStatus(messages.loginRequired);
+        setBusy(false);
+        return;
+      }
       const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
 
       if (contentType.includes('application/x-ndjson')) {
@@ -195,17 +284,32 @@ export function installChatClient(env: ChatClientEnv): void {
         const answer = addBlock('assistant', '');
         let received = '';
         let completed = false;
+        let failure = '';
         await readEvents(response, (event) => {
           if (event.type === 'delta' && typeof event.text === 'string') {
             received += event.text;
             answer.textContent = stripIds(received);
           } else if (event.type === 'done') {
-            completed = true;
+            if (failure === '') {
+              completed = true;
+              renderFooter(event);
+            }
+          } else if (event.type === 'error' && failure === '') {
+            failure = typeof event.kind === 'string' ? event.kind : 'failed';
+            if (failure === 'blocked') {
+              // A guardrail intervention discards the whole body received so far.
+              received = '';
+              answer.textContent = messages.blocked;
+            } else {
+              const note = failure === 'timeout' ? messages.timeout : messages.failed;
+              const body = stripIds(received);
+              answer.textContent = body === '' ? note : `${body}\n\n${note}`;
+            }
           }
         });
         showStatus('');
         const finalText = stripIds(received);
-        if (completed && finalText.trim() !== '') {
+        if (completed && failure === '' && finalText.trim() !== '') {
           history = history.concat([
             { role: 'user', text: question },
             { role: 'assistant', text: finalText },
@@ -221,6 +325,15 @@ export function installChatClient(env: ChatClientEnv): void {
     }
     setBusy(false);
   };
+
+  if (clear) {
+    clear.addEventListener('click', () => {
+      if (busy) return;
+      log.textContent = '';
+      history = [];
+      showStatus('');
+    });
+  }
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
