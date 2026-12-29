@@ -1,17 +1,8 @@
 // システムプロンプトとモデル入力を組み立てる(副作用なし)。
 import type { Grounding } from './grounding.js';
+import type { ModelInput } from './model-gateway.js';
 import { DEFAULT_CHAT_LIMITS } from './types.js';
 import type { ChatMessage, GroundingItem, GroundingSourceKind } from './types.js';
-
-/**
- * モデル入力。messages の role が 'user' の発言が、ゲートウェイでガードレールの
- * 評価対象(guardContent)として包まれる。最後は必ずユーザー発言。
- */
-export interface ModelInput {
-  readonly system: string;
-  readonly messages: readonly ChatMessage[];
-  readonly maxOutputTokens: number;
-}
 
 export interface BuildPromptInput {
   readonly grounding: Grounding;
