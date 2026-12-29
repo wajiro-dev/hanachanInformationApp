@@ -187,7 +187,7 @@ describe('chatModelId', () => {
   it('defaults to the Japan Haiku 4.5 profile', () => {
     expect(parseChatModelId(undefined)).toBe(DEFAULT_CHAT_MODEL_ID);
     expect(parseChatModelId('  ')).toBe(DEFAULT_CHAT_MODEL_ID);
-    expect(DEFAULT_CHAT_MODEL_ID).toBe('jp.anthropic.claude-haiku-4-5-20251001-v1:0');
+    expect(DEFAULT_CHAT_MODEL_ID).toBe('jp.amazon.nova-2-lite-v1:0');
   });
 
   it('accepts another Japan profile and derives the foundation model id', () => {

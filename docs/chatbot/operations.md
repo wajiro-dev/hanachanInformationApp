@@ -7,7 +7,7 @@
 - 画面は `/chat`、送信先は `/chat/messages`。どちらもログイン必須
 - 根拠は feed テーブルの項目(タイトル・日付・カテゴリ・元ページへのリンク)だけ。**公式サイトの記事本文と画像は根拠に使わない**
 - 質問・回答・履歴は**保存もログ出力もしない**(会話は画面のメモリにだけ残り、再読み込みで消える)。DynamoDB `hanachan-<stage>-chat` に置くのは利用回数のカウンターだけ(TTL つき)
-- モデルは日本の推論プロファイル(既定: `jp.anthropic.claude-haiku-4-5-20251001-v1:0`。東京・大阪に振り分ける)。ガードレール(Standard 階層、`apac.guardrail.v1:0` のクロスリージョンプロファイル)で入力と出力を評価し、介入したら固定メッセージを返す
+- モデルは日本の推論プロファイル(既定: `jp.amazon.nova-2-lite-v1:0`。東京・大阪に振り分ける)。ガードレール(Standard 階層、`apac.guardrail.v1:0` のクロスリージョンプロファイル)で入力と出力を評価し、介入したら固定メッセージを返す
 - 回答は関数 URL のストリーミング(`RESPONSE_STREAM`)で逐次表示する。回答の期限は 25 秒
 - スタックは `HanachanChat-<stage>`(基盤 `HanachanFoundation-<stage>` にだけ依存する)
 
@@ -82,7 +82,7 @@ aws ssm put-parameter --name /hanachan/dev/chat/limits --type String --overwrite
 aws ssm get-parameter --name /hanachan/dev/chat/limits --query Parameter.Value --output text
 ```
 
-上限を上げる前に、次節の最悪費用を再計算する。モデルを変えるときは CDK コンテキストで指定して `HanachanChat-<stage>` を再デプロイする(`jp.` 接頭辞の日本の推論プロファイルだけ受け付ける。例: `-c chatModelId=jp.anthropic.claude-haiku-4-5-20251001-v1:0`)。モデルやガードレールの階層・プロファイルを変えたら、日本語の安全性とデータ処理の地域(確認事項)を再確認する。
+上限を上げる前に、次節の最悪費用を再計算する。モデルを変えるときは CDK コンテキストで指定して `HanachanChat-<stage>` を再デプロイする(`jp.` 接頭辞の日本の推論プロファイルだけ受け付ける。例: `-c chatModelId=jp.amazon.nova-2-lite-v1:0`)。モデルやガードレールの階層・プロファイルを変えたら、日本語の安全性とデータ処理の地域(確認事項)を再確認する。
 
 ## 利用ログの集計(CloudWatch Logs Insights)
 

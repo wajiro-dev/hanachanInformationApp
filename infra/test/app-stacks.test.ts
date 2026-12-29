@@ -122,7 +122,7 @@ describe('createStacks chat stack', { timeout: 180_000 }, () => {
 
   it('creates the chat stack named by convention', () => {
     expect(plain.chat.stackName).toBe('HanachanChat-dev');
-    expect(plain.chat.modelId).toBe('jp.anthropic.claude-haiku-4-5-20251001-v1:0');
+    expect(plain.chat.modelId).toBe('jp.amazon.nova-2-lite-v1:0');
   });
 
   it('depends only on the foundation stack', () => {

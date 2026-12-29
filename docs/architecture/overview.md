@@ -54,7 +54,7 @@ flowchart LR
 
     subgraph chat["HanachanChat-stage(AI チャット)"]
       ctab[("DynamoDB hanachan-stage-chat<br/>利用カウンターのみ(TTL)")]
-      bdr["Bedrock 推論プロファイル<br/>jp.anthropic.claude-haiku-4-5(東京・大阪)"]
+      bdr["Bedrock 推論プロファイル<br/>jp.amazon.nova-2-lite(東京・大阪)"]
       grd["Bedrock Guardrails(Standard)<br/>ApplyGuardrail(apac プロファイル)"]
       crt["SSM chat/runtime<br/>chat/enabled(既定: 無効)・chat/limits"]
     end

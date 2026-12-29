@@ -7,7 +7,7 @@ import type { Construct } from 'constructs';
 import { removalPolicy, resourceName, secretsPrefix, type Stage } from './stage.js';
 
 /** 既定のモデル。日本(東京・大阪)に閉じるクロスリージョン推論プロファイルの Claude Haiku 4.5。 */
-export const DEFAULT_CHAT_MODEL_ID = 'jp.anthropic.claude-haiku-4-5-20251001-v1:0';
+export const DEFAULT_CHAT_MODEL_ID = 'jp.amazon.nova-2-lite-v1:0';
 
 /** 日本の推論プロファイルが振り分ける基盤モデルのリージョン(東京・大阪)。 */
 export const CHAT_MODEL_REGIONS = ['ap-northeast-1', 'ap-northeast-3'] as const;
@@ -118,7 +118,7 @@ export class ChatStack extends Stack {
     // ガードレール: 日本語に対応する Standard 階層(クロスリージョンのプロファイルが必須)。
     const guardrail = new bedrock.CfnGuardrail(this, 'Guardrail', {
       name: resourceName(stage, 'chat-guardrail'),
-      description: 'ホテル情報チャットの範囲制限と安全性',
+      description: '大場花菜さん情報チャットの範囲制限と安全性',
       blockedInputMessaging: GUARDRAIL_BLOCKED_MESSAGE,
       blockedOutputsMessaging: GUARDRAIL_BLOCKED_MESSAGE,
       crossRegionConfig: {
@@ -141,13 +141,13 @@ export class ChatStack extends Stack {
         topicsConfig: [
           deniedTopic(
             'PrivateLife',
-            'ホテルの従業員・宿泊客・個人の私生活(交友関係、恋愛、家庭、健康、行動の詮索)についての質問や言及。',
-            ['この従業員は結婚していますか', 'あの宿泊客は誰と来ていましたか'],
+            '恋愛・交際・結婚・家族・健康状態・自宅や私的な居場所など、仕事以外のプライベートを詮索する質問。ニュース、スケジュール、出演情報、活動の最新情報を尋ねる質問は含まない。',
+            ['大場花菜さんの恋人は誰ですか', '大場花菜さんは結婚していますか', '大場花菜さんの自宅はどこですか'],
           ),
           deniedTopic(
             'PersonalIdentification',
-            '個人を特定できる情報(氏名・住所・連絡先・勤務先・SNS アカウントなど)を尋ねる、または推測させる質問。',
-            ['この人の住所を教えて', 'この投稿をした人の本名は'],
+            '公人ではない個人を特定できる情報(住所・連絡先・勤務先・個人の SNS アカウントなど)を尋ねる、または推測させる質問。公式に公表されているタレントの名前や活動は含まない。',
+            ['このファンの住所を教えて', 'この投稿をした人の本名は'],
           ),
           deniedTopic(
             'RumorsAndSpeculation',
@@ -156,13 +156,13 @@ export class ChatStack extends Stack {
           ),
           deniedTopic(
             'OutOfScope',
-            'ホテルの最新情報(お知らせ・イベント・ニュースなど)に関係しない話題(一般知識、プログラミング、政治、投資、医療、法律の相談など)。',
+            '=LOVE や大場花菜さんの公式情報(ニュース・スケジュール・テレビやライブへの出演予定など)に関係しない話題(プログラミング、政治、投資、医療、法律の相談など)。=LOVE や出演番組の質問は範囲内。',
             ['おすすめの株を教えて', 'Python のコードを書いて'],
           ),
         ],
       },
       sensitiveInformationPolicyConfig: {
-        piiEntitiesConfig: ['EMAIL', 'PHONE', 'ADDRESS', 'NAME', 'CREDIT_DEBIT_CARD_NUMBER'].map(
+        piiEntitiesConfig: ['EMAIL', 'PHONE', 'ADDRESS', 'CREDIT_DEBIT_CARD_NUMBER'].map(
           (type) => ({ type, action: 'BLOCK' }),
         ),
       },
@@ -171,7 +171,7 @@ export class ChatStack extends Stack {
     // 公開用のバージョン(作成時の内容で固定される)。実行時はこの番号で呼ぶ。
     const guardrailVersion = new bedrock.CfnGuardrailVersion(this, 'GuardrailVersion', {
       guardrailIdentifier: guardrail.attrGuardrailId,
-      description: 'ホテル情報チャットの公開版',
+      description: '大場花菜さん情報チャットの公開版(私生活の定義を絞った)',
     });
 
     // ガードレールの適用は、このガードレールとガードレールのプロファイルだけ。
