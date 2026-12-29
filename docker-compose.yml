@@ -8,5 +8,6 @@ services:
       CONNECTION_MODE: local
       PORT: '8080'
       LOG_LEVEL: info
+      CHAT_ENABLED: 'true'
     ports:
       - '8080:8080'

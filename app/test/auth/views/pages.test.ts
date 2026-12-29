@@ -83,4 +83,12 @@ describe('renderPrivacyPage', () => {
   it('states that the site is unofficial', () => {
     expect(page).toContain('非公式');
   });
+
+  it('describes how AI chat questions are handled', () => {
+    expect(page).toContain('AIチャット');
+    expect(page).toContain('Bedrock');
+    expect(page).toContain('保存しません');
+    expect(page).toContain('APAC');
+    expect(page).toContain('日本以外');
+  });
 });

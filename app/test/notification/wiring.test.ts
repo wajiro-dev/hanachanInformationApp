@@ -61,4 +61,20 @@ describe('composeApp (local mode)', () => {
     expect((await app.request('/notifications/client.js')).status).toBe(200);
     expect((await app.request('/notifications/settings', { method: 'POST' })).status).toBe(401);
   });
+
+  it('serves the chat page behind the gate and links to it from the account bar', async () => {
+    const { app, login } = await setupComposedApp();
+    const guest = await app.request('/chat', { headers: html });
+    expect(guest.status).toBe(302);
+    expect(guest.headers.get('location')).toBe('/login');
+    expect((await app.request('/chat')).status).toBe(401);
+
+    const { cookie } = await login('chat@example.com');
+    await app.request('/notifications?welcome=1', { headers: { ...html, cookie } });
+    const res = await app.request('/chat', { headers: { ...html, cookie } });
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain('href="/chat"');
+    expect(body).toContain('AIチャット');
+  });
 });
