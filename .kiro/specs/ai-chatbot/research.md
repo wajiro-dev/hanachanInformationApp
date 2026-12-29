@@ -28,7 +28,7 @@
   - 東京発の Japan CRIS は東京と大阪に振り分ける。プロファイル ID は `jp.anthropic.claude-sonnet-4-5-20250929-v1:0` の形(Haiku 4.5 も同形式)
   - IAM は、(1)プロファイル ARN(`arn:aws:bedrock:ap-northeast-1:<account>:inference-profile/jp....`)への実行許可、(2)東京・大阪の基盤モデル ARN への許可(`bedrock:InferenceProfileArn` 条件付き)の2文が要る
   - 第三者サイトには新しいモデルの記載もあるが、公式の提供状況・単価は変わりやすく、本調査では確認しきれない
-- **Implications**: モデル ID は CDK のコンテキスト(`chatModelId`)で指定し、既定は Haiku 4.5 の `jp.` プロファイルとする。`jp.` 接頭辞のプロファイルだけを許可し、IAM のモデル ARN はそこから導出する。最終的なモデル選定・単価・利用規約の確認は実装前の確認事項(要件 7.1)とする
+- **Implications**: モデル ID は CDK のコンテキスト(`chatModelId`)で指定し、既定は Haiku 4.5 の `jp.` プロファイルとした(**実装後の変更: このアカウントでは Anthropic の利用目的フォームが未提出で呼べなかったため、既定を Amazon Nova 2 Lite の `jp.amazon.nova-2-lite-v1:0` に変更した。東京・大阪に振り分ける**)。`jp.` 接頭辞のプロファイルだけを許可し、IAM のモデル ARN はそこから導出する。最終的なモデル選定・単価・利用規約の確認は実装前の確認事項(要件 7.1)とする
 
 ### 応答ストリーミングの経路
 - **Context**: 要件 1.4(逐次表示)を、CloudFront → 関数 URL(AWS_IAM, OAC)→ Lambda Web Adapter → Hono の経路で実現する
@@ -99,3 +99,10 @@
 - [AWS Lambda Web Adapter: Response Streaming](https://aws.github.io/aws-lambda-web-adapter/configuration/response-streaming.html)
 - [Using response streaming with AWS Lambda Web Adapter](https://aws.amazon.com/blogs/compute/using-response-streaming-with-aws-lambda-web-adapter-to-optimize-performance/)
 - 既存設計: `.kiro/specs/info-feed/design.md`、`.kiro/specs/new-post-notification/design.md`(権限の付け方、サービス登録、クライアントスクリプトの方式)
+
+## 実装後の知見(2026-12-30、dev での確認)
+
+- **ガードレールの宛先リージョン**: 東京発の `apac.guardrail.v1:0` は、ap-northeast-1・ap-northeast-2・ap-northeast-3・ap-south-1・ap-southeast-1・ap-southeast-2 の 6 リージョンに振り分ける。`ApplyGuardrail` の権限は、ガードレール本体に加えて、この 6 リージョンそれぞれのプロファイル ARN に必要(2 つの ARN だけでは AccessDenied になる)
+- **トピック判定の誤介入**: Standard 階層の拒否トピックは、短い質問や英語・敬語の質問、「お知らせは?」のような普通の質問まで誤ってブロックした(結果も毎回揺れる)。「範囲外」「私生活」は外してプロンプトに任せ、「噂・憶測」は噂を前提にした質問に絞った。PII の `NAME` は、実在の人名(大場花菜さん)に反応するため外した
+- **実行時パラメータの保持**: `chat/runtime` は実行環境ごとに最初の読み取りを保持するので、モデルやガードレールのバージョンを変えたあとは実行環境の入れ替えが要る
+- **未解決**: 「今月のスケジュール」「直近の予定」の質問で、根拠に SCHEDULE の項目があっても、モデルが「提供できない」と答えることがある(モデルの理解不足。プロンプトの改善が候補)

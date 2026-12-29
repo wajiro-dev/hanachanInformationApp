@@ -91,9 +91,9 @@ graph TB
 | Frontend | 素の HTML + ブラウザ用スクリプト(関数を文字列化して配信) | 入力欄、逐次表示、会話の文脈の保持、消去 | 描画は `textContent` と DOM 生成のみ(`innerHTML` を使わない) |
 | Backend | Hono 4.13(`hono/streaming` の `stream`)、Node.js 24 | チャットのルート、NDJSON の逐次配信 | 既存の Web Lambda 内 |
 | Model | Bedrock `ConverseStream`(`@aws-sdk/client-bedrock-runtime`) | 回答の生成。ガードレールを同じ呼び出しに付ける | バージョンは実装時に追加。既存の `@aws-sdk/*` は 3.1174.0 固定のため、同じ版に揃え、公開 7 日以上のものだけを使う |
-| Safety | Bedrock Guardrails(Standard tier、`sync`) | 範囲外・攻撃的・個人情報の拒否、プロンプト攻撃の検知 | 日本語は Standard tier のみ対応(research.md) |
+| Safety | Bedrock Guardrails(Standard tier、`sync`) | 攻撃的な内容・個人を特定する情報・噂と憶測の拒否、プロンプト攻撃の検知(範囲外と私生活の拒否はプロンプトが担う) | 日本語は Standard tier のみ対応(research.md) |
 | Data / Storage | DynamoDB `hanachan-<stage>-chat`(カウンターのみ、TTL) | 利用上限の原子的な消費 | 会話内容は置かない |
-| Config | SSM Parameter Store(`chat/enabled`、`chat/limits`、`chat/runtime`) | 有効・無効、上限値、モデルとガードレールの ID | 60 秒キャッシュ |
+| Config | SSM Parameter Store(`chat/enabled`、`chat/limits`、`chat/runtime`) | 有効・無効、上限値、モデルとガードレールの ID | `chat/enabled`・`chat/limits` は 60 秒キャッシュ。`chat/runtime` は Lambda の実行環境ごとに最初の読み取りを保持する |
 | Infrastructure | AWS CDK(`ChatStack` 追加、基盤スタックを2点変更) | テーブル、ガードレール、権限、パラメータ | 呼び出しモード `RESPONSE_STREAM` |
 
 ## File Structure Plan
@@ -199,8 +199,8 @@ sequenceDiagram
 | 3.5 | 消去の操作 | ChatClient | — | — |
 | 3.6 | 超過分は文脈に含めない | ChatClient、RequestGuard(サーバー側も切り詰め) | `MAX_HISTORY_TURNS` | — |
 | 3.7 | 保存されない旨の表示 | ChatPage | — | — |
-| 4.1 | 範囲外は回答しない | PromptBuilder、Guardrail(拒否トピック) | — | — |
-| 4.2 | 私生活・憶測を拒否 | Guardrail(拒否トピック)、PromptBuilder | — | — |
+| 4.1 | 範囲外は回答しない | PromptBuilder(規則 3)。実環境でトピック判定が通常の質問を誤ってブロックしたため、「範囲外」の拒否トピックは外した | — | — |
+| 4.2 | 私生活・憶測を拒否 | PromptBuilder(規則 2・4)、Guardrail(拒否トピックは「個人の特定」と「噂・憶測」のみ。「私生活」は誤判定のため外した) | — | — |
 | 4.3 | 誹謗中傷を生成しない | Guardrail(コンテンツフィルター) | — | — |
 | 4.4 | 指示の上書きに従わない | Guardrail(プロンプト攻撃)、PromptBuilder | — | — |
 | 4.5 | 内部指示を出さない | PromptBuilder(規則)、Guardrail(プロンプト攻撃) | — | — |
@@ -521,7 +521,7 @@ export const chatSettingsDefinition: ServiceDefinition<ChatSettingsProvider>;
 - 実行時パラメータ(SSM、`/hanachan/<stage>/chat/…`):
   - `chat/enabled`(運営者が作る。`true` のときだけ有効。CDK は作らない=既定は無効)
   - `chat/limits`(運営者が作る。任意。`ChatLimits` の JSON)
-  - `chat/runtime`(CDK が書く。`{"modelId":"jp.anthropic.…","guardrailId":"…","guardrailVersion":"…"}`)
+  - `chat/runtime`(CDK が書く。`{"modelId":"jp.amazon.nova-2-lite-v1:0"(既定),"guardrailId":"…","guardrailVersion":"…"}`)
 - 環境変数(Web Lambda): `CHAT_TABLE_NAME`(基盤が規約 `resourceName(stage,'chat')` から導出)、`AWS_LWA_INVOKE_MODE=response_stream`
 
 ## Error Handling
