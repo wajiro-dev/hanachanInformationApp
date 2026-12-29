@@ -1,5 +1,6 @@
 // モデル呼び出しの契約(型・失敗の種別・サービス登録)。実装は local-gateway.ts / bedrock-gateway.ts。
 import type { ServiceDefinition } from '../services/registry.js';
+import { createAwsBedrockModelGateway } from './bedrock-gateway.js';
 import { createLocalModelGateway } from './local-gateway.js';
 import type { ChatMessage } from './types.js';
 
@@ -50,7 +51,5 @@ export interface ModelGateway {
 export const modelGatewayDefinition: ServiceDefinition<ModelGateway> = {
   name: 'model-gateway',
   createLocal: () => createLocalModelGateway(),
-  createAws: () => {
-    throw new Error('ModelGateway for AWS mode is not implemented yet');
-  },
+  createAws: (_context, aws) => createAwsBedrockModelGateway(aws.region, aws.secretsPrefix),
 };

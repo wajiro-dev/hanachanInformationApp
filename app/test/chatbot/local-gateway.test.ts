@@ -74,9 +74,16 @@ describe('local ModelGateway', () => {
 });
 
 describe('modelGatewayDefinition', () => {
-  it('has a name and an explicit error for aws mode until implemented', () => {
+  it('has a name and builds a gateway for aws mode', () => {
     expect(modelGatewayDefinition.name).toBe('model-gateway');
-    expect(() => modelGatewayDefinition.createAws({} as never, {} as never)).toThrow(Error);
+    const gateway = modelGatewayDefinition.createAws(
+      {} as never,
+      {
+        region: 'ap-northeast-1',
+        secretsPrefix: '/hanachan/dev/',
+      } as never,
+    );
+    expect(typeof gateway.stream).toBe('function');
   });
 
   it('ModelError carries its kind', () => {
