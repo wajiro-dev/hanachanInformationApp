@@ -2,6 +2,8 @@ import pino, { type Logger } from 'pino';
 import type { AppConfig } from '../config/schema.js';
 
 const SECRET_KEY = /authorization|cookie|password|passwd|token|secret|api[-_]?key/i;
+// トークン量(inputTokens / outputTokens)は秘密ではないので除外する。
+const COUNT_KEY = /^(input|output)Tokens$/;
 const CENSOR = '[Redacted]';
 const MAX_DEPTH = 8;
 
@@ -16,7 +18,7 @@ function redact(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   return Object.fromEntries(
     Object.entries(value).map(([k, v]) => [
       k,
-      SECRET_KEY.test(k) ? CENSOR : redact(v, depth + 1, seen),
+      SECRET_KEY.test(k) && !COUNT_KEY.test(k) ? CENSOR : redact(v, depth + 1, seen),
     ]),
   );
 }
