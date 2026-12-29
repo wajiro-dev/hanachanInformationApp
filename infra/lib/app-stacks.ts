@@ -1,5 +1,6 @@
 import type { App, Environment } from 'aws-cdk-lib';
 import { AuthStack } from './auth-stack.js';
+import { ChatStack, parseChatModelId } from './chat-stack.js';
 import { parseDomainConfig } from './domain-config.js';
 import { CERTIFICATE_REGION, DomainCertStack } from './domain-cert-stack.js';
 import { DomainStack } from './domain-stack.js';
@@ -8,6 +9,7 @@ import { FoundationStack } from './foundation-stack.js';
 import { NotificationStack, assertSesRegionMatchesStack } from './notification-stack.js';
 import {
   authStackName,
+  chatStackName,
   domainCertStackName,
   domainStackName,
   feedStackName,
@@ -121,11 +123,30 @@ export function createStacks(app: App, { deployAccount, deployRegion }: CreateSt
     ...(sesRegion === undefined ? {} : { sesRegion }),
   });
 
+  // チャットは基盤のロールにだけ依存する(Chat -> Foundation の一方向。他のスタックは Chat を参照しない)
+  const chat = new ChatStack(app, 'Chat', {
+    stage,
+    stackName: chatStackName(stage),
+    ...envProps,
+    webRole: foundation.executionRole,
+    modelId: parseChatModelId(app.node.tryGetContext('chatModelId')),
+  });
+
   // 送信元を切り替えるときは、ドメイン ID が先に作られるようにする(逆向きの依存は作らない)
   if (useDomainSender && domainStack !== undefined) {
     auth.addDependency(domainStack);
     notification.addDependency(domainStack);
   }
 
-  return { stage, domain, certificateStack, foundation, domainStack, auth, feed, notification };
+  return {
+    stage,
+    domain,
+    certificateStack,
+    foundation,
+    domainStack,
+    auth,
+    feed,
+    notification,
+    chat,
+  };
 }
