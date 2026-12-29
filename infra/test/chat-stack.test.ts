@@ -131,7 +131,7 @@ describe('web role permissions', () => {
 
   it('allows model invocation on the Japan profile and on Tokyo/Osaka models with a profile condition', () => {
     const bedrock = statements(dev).filter((s) =>
-      asArray(s.Action).some((a) => a.startsWith('bedrock:')),
+      asArray(s.Action).some((a) => a.startsWith('bedrock:Invoke')),
     );
     const actions = ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'];
     expect(bedrock).toHaveLength(2);
@@ -160,9 +160,26 @@ describe('web role permissions', () => {
     }
   });
 
-  it('exposes the policy so the guardrail statements can be added later', () => {
+  it('exposes the policy and the validated model id', () => {
     expect(devStack.chat.webPolicy).toBeDefined();
     expect(devStack.chat.modelId).toBe(DEFAULT_CHAT_MODEL_ID);
+  });
+
+  it('allows ApplyGuardrail only on this guardrail and the APAC guardrail profile', () => {
+    const apply = statements(dev).filter((s) =>
+      asArray(s.Action).includes('bedrock:ApplyGuardrail'),
+    );
+    expect(apply).toHaveLength(1);
+    expect(asArray(apply[0]?.Action ?? [])).toEqual(['bedrock:ApplyGuardrail']);
+    expect(apply[0]?.Effect).toBe('Allow');
+    expect(apply[0]?.Condition).toBeUndefined();
+    const resources = flat(apply[0]?.Resource) as unknown[];
+    expect(resources).toHaveLength(2);
+    expect(JSON.stringify(resources[0])).toContain('GuardrailArn');
+    expect(JSON.stringify(resources[0])).toContain('Guardrail');
+    expect(resources[1]).toBe(
+      'arn:aws:bedrock:ap-northeast-1:123456789012:guardrail-profile/apac.guardrail.v1:0',
+    );
   });
 });
 
@@ -205,8 +222,111 @@ describe('chatModelId', () => {
   });
 });
 
+type GuardrailProps = {
+  ContentPolicyConfig: {
+    ContentFiltersTierConfig: unknown;
+    FiltersConfig: { Type: string; InputStrength: string; OutputStrength: string }[];
+  };
+  TopicPolicyConfig: {
+    TopicsTierConfig: unknown;
+    TopicsConfig: { Name: string; Type: string; Definition: string; Examples: string[] }[];
+  };
+  SensitiveInformationPolicyConfig: { PiiEntitiesConfig: { Type: string; Action: string }[] };
+  CrossRegionConfig: unknown;
+  BlockedInputMessaging: string;
+  BlockedOutputsMessaging: string;
+};
+
+describe('guardrail', () => {
+  const guardrail = () =>
+    Object.values(dev.findResources('AWS::Bedrock::Guardrail'))[0] as {
+      Properties: GuardrailProps;
+    };
+
+  it('creates one Standard-tier guardrail with the APAC cross-region profile', () => {
+    dev.resourceCountIs('AWS::Bedrock::Guardrail', 1);
+    const p = guardrail().Properties;
+    expect(p.ContentPolicyConfig.ContentFiltersTierConfig).toEqual({ TierName: 'STANDARD' });
+    expect(p.TopicPolicyConfig.TopicsTierConfig).toEqual({ TierName: 'STANDARD' });
+    expect(flat(p.CrossRegionConfig)).toEqual({
+      GuardrailProfileArn:
+        'arn:aws:bedrock:ap-northeast-1:123456789012:guardrail-profile/apac.guardrail.v1:0',
+    });
+  });
+
+  it('filters harmful content and prompt attacks on input, harmful content on output', () => {
+    const filters = guardrail().Properties.ContentPolicyConfig.FiltersConfig as {
+      Type: string;
+      InputStrength: string;
+      OutputStrength: string;
+    }[];
+    const byType = Object.fromEntries(filters.map((f) => [f.Type, f]));
+    for (const type of ['HATE', 'INSULTS', 'SEXUAL', 'VIOLENCE', 'MISCONDUCT']) {
+      expect(byType[type]?.InputStrength).toBe('HIGH');
+      expect(byType[type]?.OutputStrength).toBe('HIGH');
+    }
+    expect(byType.PROMPT_ATTACK?.InputStrength).toBe('HIGH');
+    expect(byType.PROMPT_ATTACK?.OutputStrength).toBe('NONE');
+  });
+
+  it('denies private life / identifying info / rumors and out-of-scope topics', () => {
+    const topics = guardrail().Properties.TopicPolicyConfig.TopicsConfig as {
+      Name: string;
+      Type: string;
+      Definition: string;
+      Examples: string[];
+    }[];
+    expect(topics.map((t) => t.Name).sort()).toEqual(
+      ['OutOfScope', 'PersonalIdentification', 'PrivateLife', 'RumorsAndSpeculation'].sort(),
+    );
+    for (const t of topics) {
+      expect(t.Type).toBe('DENY');
+      expect(t.Definition.length).toBeGreaterThan(0);
+      expect(t.Examples.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('blocks PII and sets fixed intervention messages', () => {
+    const p = guardrail().Properties;
+    const pii = p.SensitiveInformationPolicyConfig.PiiEntitiesConfig as {
+      Type: string;
+      Action: string;
+    }[];
+    expect(pii.length).toBeGreaterThan(0);
+    expect(pii.every((e) => e.Action === 'BLOCK')).toBe(true);
+    expect(pii.map((e) => e.Type)).toEqual(expect.arrayContaining(['EMAIL', 'PHONE']));
+    expect(typeof p.BlockedInputMessaging).toBe('string');
+    expect(p.BlockedInputMessaging.length).toBeGreaterThan(0);
+    expect(typeof p.BlockedOutputsMessaging).toBe('string');
+    expect(p.BlockedOutputsMessaging.length).toBeGreaterThan(0);
+  });
+
+  it('publishes a version of the guardrail', () => {
+    dev.resourceCountIs('AWS::Bedrock::GuardrailVersion', 1);
+    const v = Object.values(dev.findResources('AWS::Bedrock::GuardrailVersion'))[0] as {
+      Properties: { GuardrailIdentifier: unknown };
+    };
+    expect(JSON.stringify(v.Properties.GuardrailIdentifier)).toContain('GuardrailId');
+  });
+});
+
 describe('writes the runtime parameter', () => {
-  it('leaves chat/runtime to the guardrail task (needs the guardrail id and version)', () => {
-    dev.resourceCountIs('AWS::SSM::Parameter', 0);
+  const params = () =>
+    Object.values(dev.findResources('AWS::SSM::Parameter')) as {
+      Properties: { Name: string; Type: string; Value: unknown };
+    }[];
+
+  it('creates only chat/runtime (no chat/enabled or chat/limits)', () => {
+    expect(params()).toHaveLength(1);
+    expect(params()[0]?.Properties.Name).toBe('/hanachan/dev/chat/runtime');
+  });
+
+  it('holds the model id, guardrail id and the published version', () => {
+    const value = JSON.stringify(params()[0]?.Properties.Value);
+    expect(value).toContain(DEFAULT_CHAT_MODEL_ID);
+    expect(value).toContain('guardrailId');
+    expect(value).toContain('guardrailVersion');
+    expect(value).toContain('GuardrailId');
+    expect(value).toContain('Version');
   });
 });

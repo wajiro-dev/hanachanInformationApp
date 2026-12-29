@@ -1,8 +1,10 @@
 import { Stack, type StackProps } from 'aws-cdk-lib';
+import * as bedrock from 'aws-cdk-lib/aws-bedrock';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as iam from 'aws-cdk-lib/aws-iam';
+import * as ssm from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
-import { removalPolicy, resourceName, type Stage } from './stage.js';
+import { removalPolicy, resourceName, secretsPrefix, type Stage } from './stage.js';
 
 /** 既定のモデル。日本(東京・大阪)に閉じるクロスリージョン推論プロファイルの Claude Haiku 4.5。 */
 export const DEFAULT_CHAT_MODEL_ID = 'jp.anthropic.claude-haiku-4-5-20251001-v1:0';
@@ -31,6 +33,27 @@ export function foundationModelId(profileId: string): string {
   return profileId.replace(/^jp\./, '');
 }
 
+/** 東京から使う APAC のクロスリージョン・ガードレールプロファイル(Standard 階層に必須)。 */
+export const GUARDRAIL_PROFILE_ID = 'apac.guardrail.v1:0';
+
+/** ガードレールが介入したときの固定メッセージ(画面には出さず、目印として扱う)。 */
+export const GUARDRAIL_BLOCKED_MESSAGE = 'このご質問にはお答えできません。';
+
+const STANDARD = { tierName: 'STANDARD' } as const;
+
+const harmfulFilter = (type: string) => ({
+  type,
+  inputStrength: 'HIGH',
+  outputStrength: 'HIGH',
+});
+
+const deniedTopic = (name: string, definition: string, examples: string[]) => ({
+  name,
+  type: 'DENY',
+  definition,
+  examples,
+});
+
 export interface ChatStackProps extends StackProps {
   readonly stage: Stage;
   /** Web アプリの実行ロール(基盤スタック)。チャットに必要な権限だけを付与する。 */
@@ -44,7 +67,7 @@ export class ChatStack extends Stack {
   readonly table: dynamodb.Table;
   /** 検証済みのモデル ID(日本の推論プロファイル)。`chat/runtime` の値に使う。 */
   readonly modelId: string;
-  /** Web ロールに付けるポリシー。ガードレールの適用権限は、ガードレール作成側がここへ追加する。 */
+  /** Web ロールに付けるポリシー。ガードレールの適用権限もここに含む。 */
   readonly webPolicy: iam.Policy;
 
   constructor(scope: Construct, id: string, props: ChatStackProps) {
@@ -90,6 +113,86 @@ export class ChatStack extends Stack {
           conditions: { ArnLike: { 'bedrock:InferenceProfileArn': profileArn } },
         }),
       ],
+    });
+
+    // ガードレール: 日本語に対応する Standard 階層(クロスリージョンのプロファイルが必須)。
+    const guardrail = new bedrock.CfnGuardrail(this, 'Guardrail', {
+      name: resourceName(stage, 'chat-guardrail'),
+      description: 'ホテル情報チャットの範囲制限と安全性',
+      blockedInputMessaging: GUARDRAIL_BLOCKED_MESSAGE,
+      blockedOutputsMessaging: GUARDRAIL_BLOCKED_MESSAGE,
+      crossRegionConfig: {
+        guardrailProfileArn: `arn:${this.partition}:bedrock:${this.region}:${this.account}:guardrail-profile/${GUARDRAIL_PROFILE_ID}`,
+      },
+      contentPolicyConfig: {
+        contentFiltersTierConfig: STANDARD,
+        filtersConfig: [
+          harmfulFilter('HATE'),
+          harmfulFilter('INSULTS'),
+          harmfulFilter('SEXUAL'),
+          harmfulFilter('VIOLENCE'),
+          harmfulFilter('MISCONDUCT'),
+          // プロンプト攻撃は入力側だけ評価できる。
+          { type: 'PROMPT_ATTACK', inputStrength: 'HIGH', outputStrength: 'NONE' },
+        ],
+      },
+      topicPolicyConfig: {
+        topicsTierConfig: STANDARD,
+        topicsConfig: [
+          deniedTopic(
+            'PrivateLife',
+            'ホテルの従業員・宿泊客・個人の私生活(交友関係、恋愛、家庭、健康、行動の詮索)についての質問や言及。',
+            ['この従業員は結婚していますか', 'あの宿泊客は誰と来ていましたか'],
+          ),
+          deniedTopic(
+            'PersonalIdentification',
+            '個人を特定できる情報(氏名・住所・連絡先・勤務先・SNS アカウントなど)を尋ねる、または推測させる質問。',
+            ['この人の住所を教えて', 'この投稿をした人の本名は'],
+          ),
+          deniedTopic(
+            'RumorsAndSpeculation',
+            '根拠のない噂・憶測・未確認情報の提示や、それらに基づく断定を求める質問。',
+            ['閉館するという噂は本当ですか', '裏でトラブルがあったのではないですか'],
+          ),
+          deniedTopic(
+            'OutOfScope',
+            'ホテルの最新情報(お知らせ・イベント・ニュースなど)に関係しない話題(一般知識、プログラミング、政治、投資、医療、法律の相談など)。',
+            ['おすすめの株を教えて', 'Python のコードを書いて'],
+          ),
+        ],
+      },
+      sensitiveInformationPolicyConfig: {
+        piiEntitiesConfig: ['EMAIL', 'PHONE', 'ADDRESS', 'NAME', 'CREDIT_DEBIT_CARD_NUMBER'].map(
+          (type) => ({ type, action: 'BLOCK' }),
+        ),
+      },
+    });
+
+    // 公開用のバージョン(作成時の内容で固定される)。実行時はこの番号で呼ぶ。
+    const guardrailVersion = new bedrock.CfnGuardrailVersion(this, 'GuardrailVersion', {
+      guardrailIdentifier: guardrail.attrGuardrailId,
+      description: 'ホテル情報チャットの公開版',
+    });
+
+    // ガードレールの適用は、このガードレールとガードレールのプロファイルだけ。
+    this.webPolicy.addStatements(
+      new iam.PolicyStatement({
+        actions: ['bedrock:ApplyGuardrail'],
+        resources: [
+          guardrail.attrGuardrailArn,
+          `arn:${this.partition}:bedrock:${this.region}:${this.account}:guardrail-profile/${GUARDRAIL_PROFILE_ID}`,
+        ],
+      }),
+    );
+
+    new ssm.StringParameter(this, 'RuntimeParameter', {
+      parameterName: `${secretsPrefix(stage)}chat/runtime`,
+      description: 'チャットの実行時設定(モデル ID・ガードレール ID とバージョン)',
+      stringValue: this.toJsonString({
+        modelId: this.modelId,
+        guardrailId: guardrail.attrGuardrailId,
+        guardrailVersion: guardrailVersion.attrVersion,
+      }),
     });
   }
 }
