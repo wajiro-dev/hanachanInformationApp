@@ -284,7 +284,7 @@ describe('guardrail', () => {
       Examples: string[];
     }[];
     expect(topics.map((t) => t.Name).sort()).toEqual(
-      ['OutOfScope', 'PersonalIdentification', 'PrivateLife', 'RumorsAndSpeculation'].sort(),
+      ['PersonalIdentification', 'RumorsAndSpeculation'].sort(),
     );
     for (const t of topics) {
       expect(t.Type).toBe('DENY');
