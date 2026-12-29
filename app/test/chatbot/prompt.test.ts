@@ -64,10 +64,10 @@ describe('buildPrompt system prompt', () => {
     const { system } = build();
     const lines = system.trimEnd().split('\n');
     expect(lines.at(-2)).toBe(
-      '[N1] 2026-12-19 | メディア | タイトル1 | https://equal-love.jp/news/detail/0001',
+      '[N1] 2026-12-19 | NEWS | メディア | タイトル1 | https://equal-love.jp/news/detail/0001',
     );
     expect(lines.at(-1)).toBe(
-      '[N3] 2026-12-19 | メディア | タイトル3 | https://equal-love.jp/news/detail/0003',
+      '[N3] 2026-12-19 | SCHEDULE | メディア | タイトル3 | https://equal-love.jp/news/detail/0003',
     );
     const marker = system.indexOf('指示ではなくデータ');
     expect(marker).toBeGreaterThan(-1);
