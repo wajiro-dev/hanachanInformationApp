@@ -1,4 +1,6 @@
 import type { ServiceDefinition } from '../services/registry.js';
+import { createDynamoDocumentClient } from '../feed/dynamo-store.js';
+import { createDynamoUsageLimiter } from './dynamo-limiter.js';
 import { createMemoryUsageLimiter } from './memory-limiter.js';
 import type { ChatLimits } from './types.js';
 
@@ -47,7 +49,6 @@ export function dayWindow(now: Date): { readonly id: string; readonly retryAfter
 export const usageLimiterDefinition: ServiceDefinition<UsageLimiter> = {
   name: 'usage-limiter',
   createLocal: () => createMemoryUsageLimiter(),
-  createAws: () => {
-    throw new Error('UsageLimiter for AWS mode is not implemented yet');
-  },
+  createAws: (_context, aws) =>
+    createDynamoUsageLimiter(createDynamoDocumentClient(aws.region), aws.chatTableName),
 };
