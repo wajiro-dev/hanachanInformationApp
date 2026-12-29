@@ -36,6 +36,16 @@ export function foundationModelId(profileId: string): string {
 /** 東京から使う APAC のクロスリージョン・ガードレールプロファイル(Standard 階層に必須)。 */
 export const GUARDRAIL_PROFILE_ID = 'apac.guardrail.v1:0';
 
+/** 東京発の APAC ガードレールプロファイルが振り分ける宛先リージョン(公式の対応表)。 */
+export const GUARDRAIL_DESTINATION_REGIONS = [
+  'ap-northeast-1',
+  'ap-northeast-2',
+  'ap-northeast-3',
+  'ap-south-1',
+  'ap-southeast-1',
+  'ap-southeast-2',
+] as const;
+
 /** ガードレールが介入したときの固定メッセージ(画面には出さず、目印として扱う)。 */
 export const GUARDRAIL_BLOCKED_MESSAGE = 'このご質問にはお答えできません。';
 
@@ -174,13 +184,16 @@ export class ChatStack extends Stack {
       description: '大場花菜さん情報チャットの公開版(私生活の定義を絞った)',
     });
 
-    // ガードレールの適用は、このガードレールとガードレールのプロファイルだけ。
+    // ガードレールの適用は、このガードレールと、プロファイルの宛先リージョンごとのプロファイルだけ。
     this.webPolicy.addStatements(
       new iam.PolicyStatement({
         actions: ['bedrock:ApplyGuardrail'],
         resources: [
           guardrail.attrGuardrailArn,
-          `arn:${this.partition}:bedrock:${this.region}:${this.account}:guardrail-profile/${GUARDRAIL_PROFILE_ID}`,
+          ...GUARDRAIL_DESTINATION_REGIONS.map(
+            (region) =>
+              `arn:${this.partition}:bedrock:${region}:${this.account}:guardrail-profile/${GUARDRAIL_PROFILE_ID}`,
+          ),
         ],
       }),
     );

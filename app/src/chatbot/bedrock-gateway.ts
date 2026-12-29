@@ -173,7 +173,19 @@ export function createBedrockModelGateway(
       yield { kind: 'end', stop, usage };
     } catch (error) {
       if (signal.aborted) return;
-      throw new ModelError(classifyModelFailure(error));
+      const kind = classifyModelFailure(error);
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          event: 'chat.model.failure',
+          kind,
+          errorName: error instanceof Error ? error.name : typeof error,
+          ...(error instanceof Error && error.name === 'AccessDeniedException'
+            ? { denied: error.message.slice(0, 500) }
+            : {}),
+        }),
+      );
+      throw new ModelError(kind);
     }
   }
 

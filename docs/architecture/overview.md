@@ -55,8 +55,8 @@ flowchart LR
     subgraph chat["HanachanChat-stage(AI チャット)"]
       ctab[("DynamoDB hanachan-stage-chat<br/>利用カウンターのみ(TTL)")]
       bdr["Bedrock 推論プロファイル<br/>jp.amazon.nova-2-lite(東京・大阪)"]
-      grd["Bedrock Guardrails(Standard)<br/>ApplyGuardrail(apac プロファイル)"]
-      crt["SSM chat/runtime<br/>chat/enabled(既定: 無効)・chat/limits"]
+      grd["Bedrock Guardrails(Standard)<br/>ApplyGuardrail(apac プロファイル。APAC 6 リージョンへ振り分け)"]
+      crt["SSM chat/runtime(インスタンスごとに保持)<br/>chat/enabled(既定: 無効)・chat/limits"]
     end
 
     logs["CloudWatch Logs(保持 30 日)"]
@@ -75,7 +75,7 @@ flowchart LR
   web -->|UpdateItem のみ(上限の消費)| ctab
   web -->|InvokeModelWithResponseStream| bdr
   web -->|ApplyGuardrail| grd
-  web -.->|GetParameter chat/*(60 秒キャッシュ)| crt
+  web -.->|GetParameter chat/*(enabled・limits は 60 秒キャッシュ)| crt
 ```
 
 ## 要点

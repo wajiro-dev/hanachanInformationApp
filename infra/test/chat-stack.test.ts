@@ -174,11 +174,18 @@ describe('web role permissions', () => {
     expect(apply[0]?.Effect).toBe('Allow');
     expect(apply[0]?.Condition).toBeUndefined();
     const resources = flat(apply[0]?.Resource) as unknown[];
-    expect(resources).toHaveLength(2);
+    expect(resources).toHaveLength(7);
     expect(JSON.stringify(resources[0])).toContain('GuardrailArn');
     expect(JSON.stringify(resources[0])).toContain('Guardrail');
-    expect(resources[1]).toBe(
-      'arn:aws:bedrock:ap-northeast-1:123456789012:guardrail-profile/apac.guardrail.v1:0',
+    expect(resources.slice(1)).toEqual(
+      [
+        'ap-northeast-1',
+        'ap-northeast-2',
+        'ap-northeast-3',
+        'ap-south-1',
+        'ap-southeast-1',
+        'ap-southeast-2',
+      ].map((r) => `arn:aws:bedrock:${r}:123456789012:guardrail-profile/apac.guardrail.v1:0`),
     );
   });
 });
