@@ -70,6 +70,8 @@ scripts/docker-smoke.sh
 
 新着通知(new-post-notification)の運用手順(送信開始前の確認事項、有効化・無効化、ログ): [`docs/notification/operations.md`](docs/notification/operations.md)。通知は既定で無効
 
+AI チャット(ai-chatbot)の公開前の確認事項、運営者設定(`chat/enabled`、`chat/limits`)、利用ログの集計、最悪費用の試算、評価シナリオ: [`docs/chatbot/operations.md`](docs/chatbot/operations.md)。チャットは既定で無効
+
 独自ドメイン(custom-domain)の切り替え手順(二段階のデプロイ、DKIM/SPF/DMARC の確認、戻し方): [`docs/domain/operations.md`](docs/domain/operations.md)。独自ドメインは任意で、指定しなければ標準 URL で動く
 
 ```
@@ -80,6 +82,7 @@ scripts/docker-smoke.sh
 - 基盤スタック(`HanachanFoundation-<stage>`)で、関数、関数 URL、CloudFront、ロググループ(保持 30 日)、実行ロールを作る
 - 認証スタック(`HanachanAuth-<stage>`)で、Cognito のユーザープール、アプリクライアント、ドメイン、Google の外部 IdP、Pre sign-up トリガーを作る(詳細は「認証(Cognito)」)
 - 関数 URL は `AWS_IAM` で、CloudFront の OAC からだけ呼べる。HTTP は HTTPS へリダイレクトされる
+- チャットスタック(`HanachanChat-<stage>`)で、利用カウンターの DynamoDB テーブル(`hanachan-<stage>-chat`)、Bedrock のガードレール、SSM の `chat/runtime` を作り、Web ロールに Bedrock の呼び出しと `ApplyGuardrail` の権限を付ける。モデルは日本の推論プロファイル。関数 URL は回答の逐次表示のため `RESPONSE_STREAM`。有効化は SSM の `chat/enabled`(既定: 無効)
 - 実行ロールはログ出力と `/hanachan/<stage>/*` の SSM 読み取りだけ
 - 常時課金されるリソース(ALB、NAT ゲートウェイ、プロビジョニング済み同時実行)は作らない
 

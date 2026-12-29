@@ -4,7 +4,7 @@ draw.io 版(AWS 公式アイコン付き): [`current-architecture.drawio`](curre
 
 ![現在の AWS 構成図](current-architecture.png)
 
-(上の画像は draw.io 版から書き出したもの。構成を変えたら `.drawio` を更新して画像も書き出し直す)
+(上の画像は draw.io 版から書き出したもの。構成を変えたら `.drawio` を更新して画像も書き出し直す。**AI チャット(`HanachanChat`)を追加した `.drawio` に対して、画像はまだ書き出し直していない**ため、チャットは画像に含まれない。draw.io で `.drawio` を開き、PNG として書き出して上書きする)
 
 Mermaid 版:
 
@@ -52,6 +52,13 @@ flowchart LR
       sesid["SES ドメイン ID<br/>DKIM / MAIL FROM / DMARC quarantine"] -.->|domainSender 時の送信元| ses
     end
 
+    subgraph chat["HanachanChat-stage(AI チャット)"]
+      ctab[("DynamoDB hanachan-stage-chat<br/>利用カウンターのみ(TTL)")]
+      bdr["Bedrock 推論プロファイル<br/>jp.anthropic.claude-haiku-4-5(東京・大阪)"]
+      grd["Bedrock Guardrails(Standard)<br/>ApplyGuardrail(apac プロファイル)"]
+      crt["SSM chat/runtime<br/>chat/enabled(既定: 無効)・chat/limits"]
+    end
+
     logs["CloudWatch Logs(保持 30 日)"]
   end
 
@@ -65,7 +72,10 @@ flowchart LR
   pre -.-> logs
   cognito -.->|認証メール(sesFromEmail 指定時)| ses["SES"]
   web -.->|未実装: 通知| ses
-  web -.->|未実装: AI チャット| bedrock["Bedrock"]
+  web -->|UpdateItem のみ(上限の消費)| ctab
+  web -->|InvokeModelWithResponseStream| bdr
+  web -->|ApplyGuardrail| grd
+  web -.->|GetParameter chat/*(60 秒キャッシュ)| crt
 ```
 
 ## 要点
@@ -79,4 +89,5 @@ flowchart LR
 - SES 設定セットのイベント送信先(既定のイベントバス)から、恒久的なバウンスと苦情を Delivery events Lambda が受け、該当ユーザーを宛先不達にして以降の送信を止める
 - デプロイ順は Foundation → Feed → Notification。送信元アドレス(`sesFromEmail`)を指定しないと、通知スタックはテーブルだけを作る。詳細は [`docs/notification/operations.md`](../notification/operations.md)
 - 独自ドメインは任意(CDK コンテキスト `domainName` と `hostedZoneId`)。指定すると、stage ごとのホスト名(prod は `app.`、dev は `dev.`)で Web を公開し、旧 URL(cloudfront.net)は CloudFront の関数で新 URL へリダイレクトする。SES のドメイン ID(DKIM、MAIL FROM、DMARC)を作り、`domainSender=true` で通知と認証メールの送信元を `noreply@<ホスト名>` に切り替える二段階の運用。詳細は [`docs/domain/operations.md`](../domain/operations.md)
-- Bedrock(AI チャット)は後続仕様で未実装。ローカルは `docker compose up` で同じイメージが AWS に接続せず動く
+- AI チャット(`HanachanChat-<stage>`)は基盤の実行ロールにだけ依存する(Chat → Foundation の一方向)。Web Lambda は、チャットのテーブルへの `UpdateItem`(利用回数の消費)、日本の推論プロファイルと東京・大阪の同一モデルの呼び出し、このガードレールとガードレールのプロファイルへの `ApplyGuardrail` だけを許可される。会話は保存しない。SSM の `chat/enabled` が `true` のときだけ動く(既定は無効)。回答の逐次表示のため、関数 URL の呼び出しモードは `RESPONSE_STREAM`。公開前の確認と運用は [`docs/chatbot/operations.md`](../chatbot/operations.md)
+- ローカルは `docker compose up` で同じイメージが AWS に接続せず動く(チャットは固定応答のモデル)
