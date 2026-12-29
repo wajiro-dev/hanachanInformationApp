@@ -31,6 +31,8 @@ describe('function, logs and permissions', () => {
           AWS_LWA_READINESS_CHECK_PATH: '/healthz',
           FEED_TABLE_NAME: 'hanachan-dev-feed',
           NOTIFICATION_TABLE_NAME: 'hanachan-dev-notification',
+          CHAT_TABLE_NAME: 'hanachan-dev-chat',
+          AWS_LWA_INVOKE_MODE: 'response_stream',
         },
       },
     });
@@ -49,6 +51,12 @@ describe('function, logs and permissions', () => {
       Environment: {
         Variables: Match.objectLike({ NOTIFICATION_TABLE_NAME: 'hanachan-prod-notification' }),
       },
+    });
+  });
+
+  it('sets the chat table name from the naming convention for each stage', () => {
+    synth('prod').hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ CHAT_TABLE_NAME: 'hanachan-prod-chat' }) },
     });
   });
 
@@ -80,7 +88,10 @@ describe('function, logs and permissions', () => {
 
 describe('function URL and CloudFront', () => {
   it('uses AWS_IAM for the function URL', () => {
-    dev.hasResourceProperties('AWS::Lambda::Url', { AuthType: 'AWS_IAM', InvokeMode: 'BUFFERED' });
+    dev.hasResourceProperties('AWS::Lambda::Url', {
+      AuthType: 'AWS_IAM',
+      InvokeMode: 'RESPONSE_STREAM',
+    });
   });
 
   it('connects through OAC', () => {

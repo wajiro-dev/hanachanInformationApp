@@ -78,14 +78,18 @@ export class FoundationStack extends Stack {
         FEED_TABLE_NAME: resourceName(stage, 'feed'),
         // 通知のテーブル名も規約から導出する(NotificationStack への依存を作らない)
         NOTIFICATION_TABLE_NAME: resourceName(stage, 'notification'),
+        // チャットの利用カウンターのテーブル名も規約から導出する(ChatStack への依存を作らない)
+        CHAT_TABLE_NAME: resourceName(stage, 'chat'),
         PORT: '8080',
         AWS_LWA_READINESS_CHECK_PATH: '/healthz',
+        // 関数 URL の invokeMode(RESPONSE_STREAM)と一致させる
+        AWS_LWA_INVOKE_MODE: 'response_stream',
       },
     });
 
     const functionUrl = fn.addFunctionUrl({
       authType: lambda.FunctionUrlAuthType.AWS_IAM,
-      invokeMode: lambda.InvokeMode.BUFFERED,
+      invokeMode: lambda.InvokeMode.RESPONSE_STREAM,
     });
 
     const { customDomain } = props;
