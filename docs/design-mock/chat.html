@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI チャット デザイン案 - 大場花菜 情報まとめ</title>
+<style>
+  :root {
+    --bg: #fffaf4; --surface: #fff; --ink: #2b2230; --muted: #7c6f85;
+    --line: #f6e3d0; --pink: #f26b1d; --pink-soft: #ffe8d6; --lav: #d9822b; --lav-soft: #fff1e0;
+    --grad: linear-gradient(135deg, #ffb347 0%, #ff6a1a 100%);
+    --radius: 16px; --shadow: 0 6px 24px rgba(220, 120, 40, .15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1510; --surface: #271d15; --ink: #fbf1e8; --muted: #bfae9d; --line: #42301f; --pink-soft: #4a2a14; --lav-soft: #36271a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.7;
+    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  a { color: inherit; }
+  header.top { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+  .bar { max-width: 56rem; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; }
+  .logo { font-weight: 800; letter-spacing: .02em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  nav.tabs { display: flex; gap: 4px; margin-left: auto; }
+  nav.tabs a { text-decoration: none; padding: 6px 14px; border-radius: 999px; font-size: .9rem; color: var(--muted); }
+  nav.tabs a[aria-current] { background: var(--pink-soft); color: var(--pink); font-weight: 700; }
+  .avatar { text-decoration: none; width: 32px; height: 32px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
+  .hero { max-width: 56rem; margin: 20px auto 0; padding: 0 16px; }
+  .hero-card { border-radius: 24px; padding: 28px 24px; color: #fff; background: var(--grad); box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .hero-card::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .hero-card h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  .hero-card p { margin: 0; opacity: .92; font-size: .9rem; }
+  .chips { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .chip { background: rgba(255,255,255,.25); border-radius: 999px; padding: 4px 12px; font-size: .8rem; }
+  main { max-width: 56rem; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; grid-template-columns: 1fr; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2::before { content: ""; width: 4px; height: 1em; border-radius: 2px; background: var(--grad); }
+  .meta { font-size: .78rem; color: var(--muted); }
+  .list { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+  .item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; transition: transform .15s, box-shadow .15s; }
+  .item:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .item a { text-decoration: none; font-weight: 600; }
+  .item .row { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+  .tag { font-size: .7rem; padding: 2px 10px; border-radius: 999px; background: var(--lav-soft); color: var(--lav); font-weight: 700; }
+  .tag.live { background: var(--pink-soft); color: var(--pink); }
+  .new { font-size: .65rem; font-weight: 800; color: #fff; background: var(--pink); border-radius: 4px; padding: 1px 6px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .bubble { max-width: 90%; padding: 10px 14px; border-radius: 16px; font-size: .9rem; margin-bottom: 10px; }
+  .bubble.user { margin-left: auto; background: var(--grad); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.ai { background: var(--lav-soft); border-bottom-left-radius: 4px; }
+  .compose { display: flex; gap: 8px; margin-top: 12px; }
+  .compose input { flex: 1; font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .btn { font: inherit; border: 0; cursor: pointer; padding: 10px 18px; border-radius: 999px; background: var(--grad); color: #fff; font-weight: 700; }
+  .notify { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .switch { width: 44px; height: 26px; border-radius: 999px; background: var(--pink); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  footer { max-width: 56rem; margin: 0 auto; padding: 0 16px 32px; font-size: .78rem; color: var(--muted); }
+  :focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+  .notes { margin: 0 0 14px; padding: 12px 16px 12px 32px; border-radius: var(--radius); background: var(--lav-soft); border: 1px solid var(--line); font-size: .82rem; color: var(--muted); }
+  .log { min-height: 14rem; display: flex; flex-direction: column; }
+  .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .status { min-height: 1.4em; font-size: .8rem; color: var(--muted); margin: 0; }
+  .compose { align-items: stretch; }
+  .compose label { display: block; font-size: .85rem; font-weight: 700; margin-bottom: 4px; }
+  .compose .field { flex: 1; }
+  .compose textarea { width: 100%; font: inherit; padding: 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); resize: vertical; }
+  .btn.ghost { background: transparent; color: var(--pink); border: 1px solid var(--pink); }
+  .actions { display: flex; align-items: stretch; margin-top: calc(.85rem * 1.7 + 4px); }
+  .actions .btn { align-self: stretch; min-width: 6.5rem; font-size: 1.05rem; border-radius: 16px; }
+  .compose .field { display: flex; flex-direction: column; }
+  .compose textarea { flex: 1; }
+  .panel-head { display: flex; justify-content: flex-end; margin: -4px 0 8px; }
+  .link-btn { font: inherit; font-size: .8rem; background: none; border: 0; padding: 4px 8px; color: var(--muted); text-decoration: underline; cursor: pointer; border-radius: 8px; }
+  .link-btn:hover { color: var(--pink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <span class="logo">HANA INFO</span>
+    <nav class="tabs" aria-label="メイン"><a href="index.html">NEWS</a><a href="schedule.html">SCHEDULE</a><a href="chat.html" aria-current="page">AIチャット</a><a href="notification.html">通知</a></nav>
+    <a href="login.html" class="avatar" title="ログイン中(ログアウト)">F</a>
+  </div>
+</header>
+<section class="hero">
+  <div class="hero-card">
+    <h1>AI チャット</h1>
+    <p>確認済みの情報をもとに、大場花菜さんのことを質問できます。</p>
+    <div class="chips"><span class="chip">非公式ファンサイト</span><span class="chip">会話は保存されません</span></div>
+  </div>
+</section>
+<main style="grid-template-columns:1fr">
+  <section>
+    <h2>質問する</h2>
+    <ul class="notes">
+      <li>このチャットは =LOVE 大場花菜さんの非公式ファンサイトの機能で、公式とは関係ありません。</li>
+      <li>回答は AI が生成しており、誤りを含むことがあります。公式サイトで確認してください。</li>
+      <li>会話は保存されません。画面を閉じる・再読み込みすると消えます。</li>
+    </ul>
+    <div class="panel">
+      <div class="panel-head"><button class="link-btn" type="button">会話を消去</button></div>
+      <div class="log" role="log" aria-live="polite">
+        <div class="bubble user">次のライブはいつ?</div>
+        <div class="bubble ai">確認済みの情報では、◯月◯日に開催予定です。詳しくは公式サイトをご確認ください。</div>
+        <div class="bubble user">どこで見られる?</div>
+        <div class="bubble ai">確認済みの情報の中には、該当する情報がありませんでした。公式サイトをご確認ください。</div>
+      </div>
+      <p class="status" role="status">回答を作成中…</p>
+      <form class="compose" onsubmit="return false">
+        <div class="field"><label for="q">質問(500文字まで)</label><textarea id="q" rows="3" maxlength="500" required></textarea></div>
+        <div class="actions"><button class="btn" type="submit">送信</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+<footer>このサイトは =LOVE 大場花菜さんの非公式ファンサイトです。公式とは関係ありません。 ・ プライバシーポリシー</footer>
+</body>
+</html>

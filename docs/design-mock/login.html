@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ログイン - 大場花菜 情報まとめ</title>
+<style>
+  :root {
+    --bg: #fffaf4; --surface: #fff; --ink: #2b2230; --muted: #7c6f85;
+    --line: #f6e3d0; --accent: #f26b1d; --accent-soft: #ffe8d6;
+    --grad: linear-gradient(135deg, #ffb347 0%, #ff6a1a 100%);
+    --radius: 16px; --shadow: 0 6px 24px rgba(220, 120, 40, .15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1c1510; --surface: #271d15; --ink: #fbf1e8; --muted: #bfae9d; --line: #42301f; --accent-soft: #4a2a14; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); line-height: 1.7;
+    font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+  .wrap { flex: 1; display: grid; place-items: center; padding: 24px 16px; }
+  .card { width: 100%; max-width: 26rem; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; }
+  .brand { padding: 28px 24px 20px; color: #fff; background: var(--grad); position: relative; overflow: hidden; }
+  .brand::after { content: ""; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255,255,255,.2); }
+  .brand h1 { margin: 0; font-size: 1.3rem; position: relative; z-index: 1; }
+  .brand p { margin: 2px 0 0; font-size: .85rem; opacity: .92; position: relative; z-index: 1; }
+  .body { padding: 24px; }
+  h2 { margin: 0 0 16px; font-size: 1.1rem; }
+  form { display: grid; gap: 14px; }
+  label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); font-weight: 600; }
+  input { font: inherit; font-size: 1rem; color: var(--ink); padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+  input:focus { border-color: var(--accent); }
+  :focus-visible { outline: 3px solid #ffb347; outline-offset: 2px; }
+  .btn { font: inherit; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none; display: block; padding: 12px; border-radius: 999px; border: 0; }
+  .btn.primary { background: var(--grad); color: #fff; }
+  .btn.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: .78rem; color: var(--muted); }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .links { display: grid; gap: 4px; margin-top: 18px; font-size: .85rem; text-align: center; }
+  .links a { color: var(--accent); }
+  .note { font-size: .75rem; color: var(--muted); margin: 12px 0 0; }
+  .error { background: var(--accent-soft); color: #b3380a; border-radius: 12px; padding: 10px 14px; font-size: .85rem; margin: 0 0 14px; }
+  footer { padding: 0 16px 28px; font-size: .78rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="brand">
+      <h1>大場花菜 情報まとめ</h1>
+      <p>=LOVE 大場花菜さんの新着を、ひとつの場所で。</p>
+    </div>
+    <div class="body">
+      <h2>ログイン</h2>
+      <p class="error" role="alert">メールアドレスまたはパスワードが正しくありません。(エラー表示の例)</p>
+      <form onsubmit="return false">
+        <label>メールアドレス<input type="email" autocomplete="username" required /></label>
+        <label>パスワード<input type="password" autocomplete="current-password" required /></label>
+        <button class="btn primary" type="submit">ログイン</button>
+      </form>
+      <div class="divider">または</div>
+      <a class="btn ghost" href="#">Google でログイン</a>
+      <p class="note">Google ログインで取得する情報の扱いは、プライバシーポリシーをご確認ください。</p>
+      <div class="links"><a href="#">新規登録はこちら</a><a href="#">パスワードを忘れた方はこちら</a></div>
+    </div>
+  </div>
+</div>
+<footer>このサイトは =LOVE 大場花菜さんの非公式ファンサイトです。公式とは関係ありません。 ・ プライバシーポリシー</footer>
+</body>
+</html>
