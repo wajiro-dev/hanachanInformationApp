@@ -18,7 +18,44 @@ describe('renderChatPage', () => {
     expect(html).toContain('id="chat-send"');
     expect(html).toContain('id="chat-clear"');
     expect(html).toContain(`<script src="${CHAT_CLIENT_SCRIPT_PATH}" defer></script>`);
-    expect(html).toContain('ログイン中: a@example.com');
+    expect(html).toContain('ログイン中');
+    expect(html).toContain('<a href="/chat" aria-current="page">AIチャット</a>');
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).not.toContain('<style');
+    expect(html).not.toContain('style=');
+  });
+
+  it('id・role・aria-live を維持し、注意書きは 3 項目', () => {
+    const html = renderChatPage(on);
+    for (const id of [
+      'chat-root',
+      'chat-log',
+      'chat-form',
+      'chat-input',
+      'chat-send',
+      'chat-clear',
+      'chat-status',
+    ]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toMatch(/<div id="chat-log" role="log" aria-live="polite">/);
+    expect(html).toMatch(/<p id="chat-status" role="status">/);
+    expect(html).toContain('data-max-question-chars="300"');
+    const notes = html.slice(html.indexOf('<ul class="notes">'), html.indexOf('</ul>'));
+    expect(notes.match(/<li>/g)).toHaveLength(3);
+  });
+
+  it('送信は入力欄と同じフォーム、「会話を消去」はログの上に離して置く', () => {
+    const html = renderChatPage(on);
+    const form = html.slice(html.indexOf('<form id="chat-form"'), html.indexOf('</form>'));
+    expect(form).toContain('id="chat-input"');
+    expect(form).toContain('type="submit" class="btn" id="chat-send"');
+    expect(form).not.toContain('chat-clear');
+    expect(html).toContain(
+      '<button type="button" class="link-btn" id="chat-clear">会話を消去</button>',
+    );
+    expect(html.indexOf('chat-clear')).toBeLessThan(html.indexOf('id="chat-log"'));
+    expect(html.indexOf('chat-input')).toBeGreaterThan(html.indexOf('id="chat-log"'));
   });
 
   it('無効のときは「現在利用できません」を出し、入力を出さない', () => {
@@ -34,6 +71,6 @@ describe('renderChatPage', () => {
   it('外部由来の文字列(メールアドレス)をエスケープする', () => {
     const html = renderChatPage({ ...on, user: { id: 'u', email: '<script>x</script>@e.com' } });
     expect(html).not.toContain('<script>x');
-    expect(html).toContain('&lt;script&gt;x');
+    expect(html).not.toContain('@e.com');
   });
 });

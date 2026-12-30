@@ -14,6 +14,7 @@ export const PUBLIC_PATHS: readonly string[] = [
   '/privacy',
   '/unsubscribe',
   '/notifications/client.js',
+  '/assets/app.css',
 ];
 
 export const PUBLIC_PREFIXES: readonly string[] = ['/auth/'];

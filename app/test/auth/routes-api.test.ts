@@ -60,12 +60,12 @@ describe('POST /auth/signup', () => {
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({
       ok: true,
-      next: '/signup/confirm?email=fan%40example.com',
+      next: '/signup/confirm',
     });
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual({
       ok: true,
-      next: '/signup/confirm?email=fan%40example.com',
+      next: '/signup/confirm',
     });
   });
 
@@ -104,7 +104,7 @@ describe('POST /auth/confirm', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, next: '/' });
     const cookies = parseCookies(res);
-    expect(Object.keys(cookies).sort()).toEqual(['hn_at', 'hn_id', 'hn_rt']);
+    expect(Object.keys(cookies).sort()).toEqual(['hn_at', 'hn_id', 'hn_pe', 'hn_rt']);
     const secret = await app.request('/secret', {
       headers: { cookie: `hn_id=${cookies.hn_id}; hn_at=${cookies.hn_at}; hn_rt=${cookies.hn_rt}` },
     });
@@ -115,7 +115,7 @@ describe('POST /auth/confirm', () => {
     const { app } = await signedUp();
     const res = await postJson(app, '/auth/confirm', { email: EMAIL, code: LOCAL_CODE });
     expect(await res.json()).toEqual({ ok: true, next: '/login?confirmed=1' });
-    expect(res.headers.getSetCookie()).toHaveLength(0);
+    expect(res.headers.getSetCookie()).toEqual(['hn_pe=; Max-Age=0; Path=/']);
   });
 
   it('still counts the confirmation when the follow-up sign in fails', async () => {
@@ -126,7 +126,7 @@ describe('POST /auth/confirm', () => {
       password: 'Different123',
     });
     expect(await res.json()).toEqual({ ok: true, next: '/login?confirmed=1' });
-    expect(res.headers.getSetCookie()).toHaveLength(0);
+    expect(res.headers.getSetCookie()).toEqual(['hn_pe=; Max-Age=0; Path=/']);
     expect((await provider.signIn({ email: EMAIL, password: PASSWORD })).ok).toBe(true);
   });
 

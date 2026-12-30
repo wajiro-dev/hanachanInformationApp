@@ -66,6 +66,7 @@ describe('isPublicPath', () => {
     '/privacy',
     '/unsubscribe',
     '/notifications/client.js',
+    '/assets/app.css',
     '/auth/login',
     '/auth/assets/client.js',
   ])('allows %s', (path) => {
@@ -89,6 +90,9 @@ describe('isPublicPath', () => {
     '/notifications/settings',
     '/unsubscribe/extra',
     '/notifications/client.js/x',
+    '/assets',
+    '/assets/app.css/x',
+    '/assets/other.css',
   ])('denies %s', (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLIENT_SCRIPT_SOURCE } from '../../src/auth/client-script.js';
-import { cookieOf, loginTokens, setupAuthApp } from './helpers.js';
+import { cookieOf, loginTokens, postJson, setupAuthApp } from './helpers.js';
 
 const html = { accept: 'text/html' };
 
@@ -31,12 +31,26 @@ describe('auth pages', () => {
     expect(await res.text()).toBe(CLIENT_SCRIPT_SOURCE);
   });
 
-  it('prefills and escapes the email on the confirm and reset pages', async () => {
+  it('prefills and escapes the email from the pending cookie, never from the query', async () => {
     const { app } = setupAuthApp();
-    const confirm = await (await app.request('/signup/confirm?email=a%22b%40example.com')).text();
+    const cookie = (email: string) => ({
+      headers: { cookie: `hn_pe=${encodeURIComponent(encodeURIComponent(email))}` },
+    });
+    const confirm = await (await app.request('/signup/confirm', cookie('a"b@example.com'))).text();
     expect(confirm).toContain('value="a&quot;b@example.com"');
-    const reset = await (await app.request('/reset-password?email=%3Cx%3E')).text();
+    const reset = await (await app.request('/reset-password', cookie('<x>'))).text();
     expect(reset).toContain('value="&lt;x&gt;"');
+    const query = await (await app.request('/signup/confirm?email=leak%40example.com')).text();
+    expect(query).not.toContain('leak@example.com');
+  });
+
+  it('sets the pending email as an HttpOnly cookie instead of putting it in the URL', async () => {
+    const { app } = setupAuthApp();
+    const res = await postJson(app, '/auth/signup', {
+      email: 'fan@example.com',
+      password: 'Abcdefgh12',
+    });
+    expect(res.headers.get('set-cookie')).toMatch(/hn_pe=.*HttpOnly/i);
   });
 
   it('shows a known login error and the confirmed notice, ignoring unknown codes', async () => {

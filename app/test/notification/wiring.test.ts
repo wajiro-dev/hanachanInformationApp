@@ -49,7 +49,8 @@ describe('composeApp (local mode)', () => {
     expect(second.status).toBe(200);
     const body = await second.text();
     expect(body).toContain('href="/notifications"');
-    expect(body).toContain('通知設定');
+    expect(body).toContain('aria-label="メイン"');
+    expect(body).toContain('>通知</a>');
   });
 
   it('keeps the notification routes behind the gate and the unsubscribe path public', async () => {

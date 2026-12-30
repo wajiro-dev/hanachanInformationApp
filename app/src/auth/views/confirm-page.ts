@@ -11,16 +11,16 @@ export function renderConfirmPage({ email }: ConfirmPageOptions): string {
       <p>メールアドレスに届いた確認コードを入力してください。確認が完了したら、ログイン画面からログインします。</p>
       <form data-auth-form data-endpoint="/auth/confirm" method="post">
         ${renderMessages({})}
-        <p data-auth-notice hidden></p>
-        <label>メールアドレス
+        <p class="msg ok" data-auth-notice hidden></p>
+        <label class="field">メールアドレス
           <input type="email" name="email" autocomplete="username" value="${escapeHtml(email ?? '')}" required />
         </label>
-        <label>確認コード
+        <label class="field">確認コード
           <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required />
         </label>
-        <button type="submit">確認する</button>
-        <button type="button" data-auth-action data-endpoint="/auth/resend" data-fields="email">確認コードを再送する</button>
+        <button type="submit" class="btn">確認する</button>
+        <button type="button" class="btn ghost" data-auth-action data-endpoint="/auth/resend" data-fields="email">確認コードを再送する</button>
       </form>
-      <p><a href="/login">ログインはこちら</a></p>`,
+      <p class="links"><a href="/login">ログインはこちら</a></p>`,
   });
 }

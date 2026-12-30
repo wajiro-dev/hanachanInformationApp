@@ -22,8 +22,8 @@ describe('POST /auth/forgot', () => {
     const knownBody = (await known.json()) as ApiBody;
     const unknownBody = (await unknown.json()) as ApiBody;
     expect(knownBody.ok).toBe(true);
-    expect(knownBody.next).toBe('/reset-password?email=fan%40example.com');
-    expect(unknownBody).toEqual({ ok: true, next: '/reset-password?email=nobody%40example.com' });
+    expect(knownBody.next).toBe('/reset-password');
+    expect(unknownBody).toEqual({ ok: true, next: '/reset-password' });
   });
 
   it('rejects a malformed email', async () => {
@@ -65,7 +65,7 @@ describe('POST /auth/reset', () => {
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, next: '/login?reset=1' });
-    expect(res.headers.getSetCookie()).toHaveLength(0);
+    expect(res.headers.getSetCookie()).toEqual(['hn_pe=; Max-Age=0; Path=/']);
     expect((await provider.signIn({ email: EMAIL, password: PASSWORD })).ok).toBe(false);
     expect((await provider.signIn({ email: EMAIL, password: NEW_PASSWORD })).ok).toBe(true);
   });

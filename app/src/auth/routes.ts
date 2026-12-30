@@ -13,7 +13,15 @@ import { checkPasswordPolicy } from './password-policy.js';
 import { authProviderDefinition } from './provider.js';
 import { beginOAuth, consumeOAuth } from './oauth-state.js';
 import { createSameOriginGuard } from './same-origin.js';
-import { clearTokens, readTokens, writeTokens, type SessionCookieOptions } from './session.js';
+import {
+  clearPendingEmail,
+  clearTokens,
+  readPendingEmail,
+  readTokens,
+  writePendingEmail,
+  writeTokens,
+  type SessionCookieOptions,
+} from './session.js';
 import type { AuthErrorKind } from './types.js';
 import { renderConfirmPage } from './views/confirm-page.js';
 import { renderForgotPage } from './views/forgot-page.js';
@@ -61,8 +69,8 @@ function secretField(fields: Fields, name: string): string | undefined {
     : undefined;
 }
 
-const confirmPath = (email: string) => `/signup/confirm?email=${encodeURIComponent(email)}`;
-const resetPath = (email: string) => `/reset-password?email=${encodeURIComponent(email)}`;
+const CONFIRM_PATH = '/signup/confirm';
+const RESET_PATH = '/reset-password';
 
 export interface AuthModuleOptions {
   readonly cookies: SessionCookieOptions;
@@ -118,7 +126,7 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
       );
       app.get(
         '/signup/confirm',
-        guestPage((c) => renderConfirmPage({ email: c.req.query('email') })),
+        guestPage((c) => renderConfirmPage({ email: readPendingEmail(c) })),
       );
       app.get(
         '/forgot-password',
@@ -126,7 +134,7 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
       );
       app.get(
         '/reset-password',
-        guestPage((c) => renderResetPage({ email: c.req.query('email') })),
+        guestPage((c) => renderResetPage({ email: readPendingEmail(c) })),
       );
       app.get('/privacy', (c) => c.html(renderPrivacyPage()));
       app.get('/auth/assets/client.js', (c) =>
@@ -185,7 +193,8 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
         if (!checkPasswordPolicy(password)) return failure(c, 'auth.signup', 'invalid_password');
         const result = await provider.signUp({ email, password });
         if (!result.ok) return failure(c, 'auth.signup', result.error.kind);
-        return success(c, 'auth.signup', { next: confirmPath(email) });
+        writePendingEmail(c, email, cookies);
+        return success(c, 'auth.signup', { next: CONFIRM_PATH });
       });
 
       post('/auth/confirm', async (c) => {
@@ -197,6 +206,7 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
         }
         const confirmed = await provider.confirmSignUp({ email, code });
         if (!confirmed.ok) return failure(c, 'auth.confirm', confirmed.error.kind);
+        clearPendingEmail(c, cookies);
         const password = secretField(fields, 'password');
         if (password !== undefined) {
           const signedIn = await provider.signIn({ email, password });
@@ -234,7 +244,8 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
         if (email === undefined) return failure(c, 'auth.forgot', 'invalid_input');
         const result = await provider.forgotPassword({ email });
         if (!result.ok) return failure(c, 'auth.forgot', result.error.kind);
-        return success(c, 'auth.forgot', { next: resetPath(email) });
+        writePendingEmail(c, email, cookies);
+        return success(c, 'auth.forgot', { next: RESET_PATH });
       });
 
       post('/auth/reset', async (c) => {
@@ -248,6 +259,7 @@ export function createAuthModule(options: AuthModuleOptions): FeatureModule {
         if (!checkPasswordPolicy(newPassword)) return failure(c, 'auth.reset', 'invalid_password');
         const result = await provider.confirmForgotPassword({ email, code, newPassword });
         if (!result.ok) return failure(c, 'auth.reset', result.error.kind);
+        clearPendingEmail(c, cookies);
         return success(c, 'auth.reset', { next: `${LOGIN_PAGE}?reset=1` });
       });
 

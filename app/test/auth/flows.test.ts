@@ -72,7 +72,7 @@ describe('sign up, confirm and land signed in', () => {
 
     const signup = await b.post('/auth/signup', { email: EMAIL, password: PASSWORD });
     expect(((await signup.json()) as { ok: boolean }).ok).toBe(true);
-    expect(b.jar.size).toBe(0);
+    expect([...b.jar.keys()]).toEqual(['hn_pe']);
 
     const confirm = await b.post('/auth/confirm', {
       email: EMAIL,
@@ -83,7 +83,7 @@ describe('sign up, confirm and land signed in', () => {
 
     const top = await b.send('/news');
     expect(top.status).toBe(200);
-    expect(await top.text()).toContain(EMAIL);
+    expect(await top.text()).not.toContain(EMAIL);
 
     const logout = await b.post('/auth/logout', {});
     expect(await logout.json()).toEqual({ ok: true, next: '/login' });
@@ -130,7 +130,7 @@ describe('sign up, confirm and land signed in', () => {
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({
       ok: true,
-      next: '/signup/confirm?email=fan%40example.com',
+      next: '/signup/confirm',
     });
   });
 });
@@ -144,7 +144,7 @@ describe('password reset flow', () => {
     const forgot = await b.post('/auth/forgot', { email: EMAIL });
     expect(await forgot.json()).toEqual({
       ok: true,
-      next: '/reset-password?email=fan%40example.com',
+      next: '/reset-password',
     });
     const reset = await b.post('/auth/reset', {
       email: EMAIL,
@@ -188,7 +188,7 @@ describe('Google login flow', () => {
     expect(callback.status).toBe(302);
     expect(callback.headers.get('location')).toBe('/');
     const top = await b.send('/news');
-    expect(await top.text()).toContain('local-google@example.com');
+    expect(await top.text()).not.toContain('local-google@example.com');
 
     const other = browser();
     await other.send('/auth/google');

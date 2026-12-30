@@ -12,19 +12,19 @@ export function renderResetPage({ email }: ResetPageOptions): string {
       <p>メールに届いた再設定コードと、新しいパスワードを入力してください。</p>
       <form data-auth-form data-endpoint="/auth/reset" method="post">
         ${renderMessages({})}
-        <label>メールアドレス
+        <label class="field">メールアドレス
           <input type="email" name="email" autocomplete="username" value="${escapeHtml(email ?? '')}" required />
         </label>
-        <label>再設定コード
+        <label class="field">再設定コード
           <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" required />
         </label>
-        <label>新しいパスワード
+        <label class="field">新しいパスワード
           <input type="password" name="newPassword" autocomplete="new-password" required />
         </label>
-        <p>${PASSWORD_RULES_TEXT}</p>
-        <button type="submit">パスワードを変更する</button>
+        <p class="meta">${PASSWORD_RULES_TEXT}</p>
+        <button type="submit" class="btn">パスワードを変更する</button>
       </form>
       <p>コードが届かない、または期限が切れた場合は、<a href="/forgot-password">再設定コードを再度依頼</a>してください。</p>
-      <p><a href="/login">ログインへ戻る</a></p>`,
+      <p class="links"><a href="/login">ログインへ戻る</a></p>`,
   });
 }

@@ -3,6 +3,7 @@ import { renderAuthLayout } from './layout.js';
 export function renderPrivacyPage(): string {
   return renderAuthLayout({
     title: 'プライバシーポリシー',
+    wide: true,
     body: `      <h2>プライバシーポリシー</h2>
       <p>このサイトは =LOVE 大場花菜さんの非公式ファンサイトです。公式とは関係ありません。</p>
       <h3>取得する情報</h3>
@@ -27,6 +28,6 @@ export function renderPrivacyPage(): string {
       <p>法令に基づく場合を除き、取得した情報を第三者に提供しません。</p>
       <h3>お問い合わせ</h3>
       <p>お問い合わせ先は、公開時にこのページへ記載します。</p>
-      <p><a href="/login">ログインへ戻る</a></p>`,
+      <p class="links"><a href="/login">ログインへ戻る</a></p>`,
   });
 }

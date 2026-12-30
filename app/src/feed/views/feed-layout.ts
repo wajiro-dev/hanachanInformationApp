@@ -8,14 +8,10 @@ import type { FeedItem, SourceKind } from '../types.js';
 
 const SCREEN_LABELS: Readonly<Record<SourceKind, string>> = { news: 'NEWS', schedule: 'SCHEDULE' };
 
-const STYLE = `<style>
-  body { margin: 0 auto; padding: 0 12px; max-width: 40rem; font-family: sans-serif; line-height: 1.6; }
-  nav a, nav [aria-current] { margin-right: 1em; }
-  nav [aria-current] { font-weight: bold; }
-  ul { list-style: none; padding: 0; }
-  li { padding: 8px 0; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
-  .meta { font-size: 0.85em; color: #555; }
-</style>`;
+const SCREEN_LEADS: Readonly<Record<SourceKind, string>> = {
+  news: '=LOVE 大場花菜さんの最新のお知らせ。',
+  schedule: '=LOVE 大場花菜さんの今月の予定。',
+};
 
 export interface FeedPageInput {
   readonly user: CurrentUser | undefined;
@@ -40,14 +36,6 @@ function externalLink(url: string, text: string): string {
 /** 項目のタイトルを検証済み公式 URL へのリンクにする。描画不可なら undefined。 */
 export function renderItemLink(item: FeedItem): string | undefined {
   return isRenderableItem(item) ? externalLink(item.url, item.title) : undefined;
-}
-
-function renderNav(current: SourceKind): string {
-  const link = (kind: SourceKind): string =>
-    kind === current
-      ? `<a href="/${kind}" aria-current="page">${SCREEN_LABELS[kind]}</a>`
-      : `<a href="/${kind}">${SCREEN_LABELS[kind]}</a>`;
-  return `<nav>${link('news')}${link('schedule')}</nav>`;
 }
 
 function renderSourceMeta(source: SourceKind, lastFetchedAt?: string, failed = false): string {
@@ -84,6 +72,10 @@ function renderBody({ source, view, renderItems }: FeedPageInput): string {
 /** NEWS / SCHEDULE 共通のレイアウトでページ全体(HTML 文書)を描画する。 */
 export function renderFeedPage(input: FeedPageInput): string {
   const label = SCREEN_LABELS[input.source];
-  const main = `${renderNav(input.source)}\n<h1>${label}</h1>\n${input.notice ?? ''}${renderBody(input)}`;
-  return renderTopPage(input.user, main, { title: label, headExtra: STYLE });
+  const main = `${input.notice ?? ''}${renderBody(input)}`;
+  return renderTopPage(input.user, main, {
+    title: label,
+    current: input.source,
+    hero: { title: label, lead: SCREEN_LEADS[input.source] },
+  });
 }

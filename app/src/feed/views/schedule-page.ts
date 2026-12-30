@@ -13,6 +13,6 @@ export function renderSchedulePage(input: {
     ...input,
     source: 'schedule',
     renderItems: renderItemList,
-    notice: `<p class="notice">${MONTH_NOTICE}</p>`,
+    notice: `<p class="notes">${MONTH_NOTICE}</p>`,
   });
 }

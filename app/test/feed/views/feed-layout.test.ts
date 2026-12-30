@@ -23,7 +23,7 @@ const render = (source: 'news' | 'schedule', view: FeedViewModel): string =>
   });
 
 describe('renderFeedPage', () => {
-  it('items: 一覧・出典・JST取得日時・相互リンク・非公式表示・style 1つ', () => {
+  it('items: 一覧・出典・JST取得日時・相互リンク・非公式表示・共通 CSS のみ', () => {
     const html = render('news', {
       kind: 'items',
       items: [item()],
@@ -43,8 +43,15 @@ describe('renderFeedPage', () => {
     expect(html).toContain('タイトル&lt;b&gt;');
     expect(html).not.toContain('<b>');
     expect(html).not.toContain('最新の取得に失敗しています');
-    expect(html.match(/<style>/g)).toHaveLength(1);
-    expect(html).not.toMatch(/<link[^>]+stylesheet/);
+    expect(html).not.toContain('<style');
+    expect(html).not.toContain('style=');
+    expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/app\.css\?v=[0-9a-f]{12}"/);
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).toContain('<h1>NEWS</h1>');
+    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(html).not.toContain('a@example.com');
+    expect(html).not.toContain('chat-input');
+    expect(html).not.toContain('data-notification');
   });
 
   it('失敗の注記', () => {

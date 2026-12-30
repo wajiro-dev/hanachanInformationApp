@@ -24,7 +24,14 @@ describe('settings page', () => {
     expect(html).toContain('data-notification-error');
     expect(html).toContain('width=device-width');
     expect(html).toContain('JavaScript');
-    expect(html).not.toContain('class="notice"');
+    expect(html).not.toContain('class="msg ok"');
+    expect(html).not.toContain('<style');
+    expect(html).toContain('<a href="/notifications" aria-current="page">通知</a>');
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).toContain('<h1>通知設定</h1>');
+    expect(html).toContain('<p class="status-line" data-notification-status>');
+    expect(html).toContain('data-notification-toggle');
+    expect(html).toMatch(/<p role="alert" class="msg err" data-notification-error hidden>/);
   });
 
   it('shows the OFF state with a switch-on action', () => {
@@ -40,7 +47,7 @@ describe('settings page', () => {
 
   it('explains the first registration and how to turn it OFF', () => {
     const html = renderSettingsPage({ user, subscriber: subscriber('u1'), welcome: true });
-    expect(html).toContain('ON で登録しました');
+    expect(html).toContain('<p class="msg ok">通知を ON で登録しました');
     expect(html).toContain('OFF にできます');
   });
 
@@ -51,7 +58,10 @@ describe('settings page', () => {
       welcome: false,
     });
     expect(html).not.toContain('<script>x');
-    expect(html).toContain('&lt;script&gt;');
+    expect(html).not.toContain('example.com');
+    expect(
+      renderSettingsPage({ user, subscriber: subscriber('u1'), welcome: false }),
+    ).not.toContain('u1@example.com');
     const missing = renderSettingsPage({ user, subscriber: undefined, welcome: false });
     expect(missing).toContain('読み込めませんでした');
   });
@@ -71,17 +81,23 @@ describe('unsubscribe pages', () => {
     expect(html).toContain('data-unsubscribe-done');
     expect(html).toContain('JavaScript');
     expect(html).not.toContain('ログイン中');
+    expect(html).not.toContain('<style');
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).toContain('<h2>メール配信の停止</h2>');
+    expect(html).toMatch(/<div data-unsubscribe-pending>[\s\S]*<div data-unsubscribe-done hidden>/);
+    expect(html).toContain('<script src="/notifications/client.js" defer></script>');
   });
 
   it('renders the done page', () => {
     const html = renderUnsubscribeDonePage();
-    expect(html).toContain('配信を停止しました');
+    expect(html).toContain('<h2>配信を停止しました</h2>');
+    expect(html).toContain('<div data-unsubscribe-done>');
     expect(html).toContain('noindex');
   });
 
   it('renders the invalid-link page pointing to the settings screen', () => {
     const html = renderUnsubscribeInvalidPage();
-    expect(html).toContain('リンクが無効');
+    expect(html).toContain('<h2>リンクが無効です</h2>');
     expect(html).toContain('/notifications');
     expect(html).toContain('noindex');
     expect(html).not.toContain('data-unsubscribe-confirm');

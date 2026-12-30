@@ -150,7 +150,8 @@ describe('account bar and logout', () => {
     const cookie = await session(provider);
     const top = await app.request('/news', { headers: { cookie } });
     const page = await top.text();
-    expect(page).toContain('fan@example.com');
+    expect(page).toContain('ログイン中');
+    expect(page).not.toContain('fan@example.com');
     expect(page).toContain('data-auth-logout');
 
     const out = await app.request('/auth/logout', {

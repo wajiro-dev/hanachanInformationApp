@@ -7,11 +7,11 @@ export function renderForgotPage(): string {
       <p>登録したメールアドレスを入力してください。登録されている場合は、再設定コードをメールでお送りします。</p>
       <form data-auth-form data-endpoint="/auth/forgot" method="post">
         ${renderMessages({})}
-        <label>メールアドレス
+        <label class="field">メールアドレス
           <input type="email" name="email" autocomplete="username" required />
         </label>
-        <button type="submit">再設定コードを送る</button>
+        <button type="submit" class="btn">再設定コードを送る</button>
       </form>
-      <p><a href="/login">ログインへ戻る</a></p>`,
+      <p class="links"><a href="/login">ログインへ戻る</a></p>`,
   });
 }
